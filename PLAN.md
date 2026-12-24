@@ -35,3 +35,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 ## Commit-Regel
 
 Je abgeschlossener Schritt ein Commit; Haken in dieser Datei wird im selben Commit gesetzt.
+
+## Bugfixes
+
+- [x] **1.0.1 – Ständiges Neu-Rendern** – Die Card hat bei *jeder* State-Änderung in HA (auch irrelevanter Entitäten) das komplette `innerHTML` neu aufgebaut → Flackern, verlorene Klicks, Springende Scroll-Position. Fix: Render-Keys (`src/renderkey.ts`) – nur bei Änderung kart-relevanter Daten wird gerendert, Renders werden per `requestAnimationFrame` gebündelt; `media_position` ist während Playback nicht Teil des Keys (1-s-Ticker aktualisiert die Seekbar direkt). Zusätzlich `type="button"` auf allen Buttons.

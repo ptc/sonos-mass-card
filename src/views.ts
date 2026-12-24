@@ -20,13 +20,13 @@ export function renderHeader(title: string, entity?: HassEntity, showGroup = fal
       <div class="title">${escapeHtml(title)}</div>
       <div class="actions">
         ${showExtras ? `
-          <button class="icon-btn" data-action="extras" title="Geräte-Extras (Nachtmodus, Surround, ...)">${ICONS.tuner}</button>` : ''}
+          <button type="button" class="icon-btn" data-action="extras" title="Geräte-Extras (Nachtmodus, Surround, ...)">${ICONS.tuner}</button>` : ''}
         ${showGroup ? `
-          <button class="icon-btn" data-action="group" title="Lautsprecher-Gruppen">${ICONS.group}</button>` : ''}
+          <button type="button" class="icon-btn" data-action="group" title="Lautsprecher-Gruppen">${ICONS.group}</button>` : ''}
         ${supports(entity, FEATURES.BROWSE_MEDIA) ? `
-          <button class="icon-btn" data-action="browse" title="Quellen durchsuchen">${ICONS.playlist}</button>` : ''}
+          <button type="button" class="icon-btn" data-action="browse" title="Quellen durchsuchen">${ICONS.playlist}</button>` : ''}
         ${powerSupported ? `
-          <button class="icon-btn" data-action="power" title="${isOff ? 'Einschalten' : 'Ausschalten'}">
+          <button type="button" class="icon-btn" data-action="power" title="${isOff ? 'Einschalten' : 'Ausschalten'}">
             ${ICONS.power}
           </button>` : ''}
       </div>
@@ -44,7 +44,7 @@ export function renderPlayers(players: PlayerInfo[], selectedId?: string): strin
     const badgeClass = p.platform === 'music_assistant' ? 'ma' : p.platform === 'sonos' ? '' : 'other';
     const grouped = p.groupMembers.length > 1;
     return `
-      <button class="player-chip ${selected ? 'selected' : ''}" data-action="select-player"
+      <button type="button" class="player-chip ${selected ? 'selected' : ''}" data-action="select-player"
               data-entity="${escapeHtml(p.entity_id)}" title="${escapeHtml(p.entity_id)}">
         <span class="dot" style="background: ${stateColor(p.state)}"></span>
         <span>${escapeHtml(p.name)}</span>
@@ -57,7 +57,7 @@ export function renderPlayers(players: PlayerInfo[], selectedId?: string): strin
 
 function ctrlBtn(action: string, icon: string, enabled: boolean, opts: { active?: boolean; big?: boolean; title?: string } = {}): string {
   const cls = ['icon-btn', opts.big ? 'play-btn' : '', opts.active ? 'active' : ''].join(' ').trim();
-  return `<button class="${cls}" data-action="${action}" ${enabled ? '' : 'disabled'}
+  return `<button type="button" class="${cls}" data-action="${action}" ${enabled ? '' : 'disabled'}
             title="${escapeHtml(opts.title ?? action)}">${icon}</button>`;
 }
 
@@ -173,7 +173,7 @@ export function renderBrowser(b: BrowserState): string {
           ${item.media_class ? `<div class="browse-item-sub">${escapeHtml(item.media_class)}</div>` : ''}
         </div>
         ${item.can_play ? `
-          <button class="icon-btn" data-action="browse-play" data-idx="${i}" title="Abspielen">${ICONS.play}</button>`
+          <button type="button" class="icon-btn" data-action="browse-play" data-idx="${i}" title="Abspielen">${ICONS.play}</button>`
           : item.can_expand ? `<span class="icon-btn">${ICONS.chevronRight}</span>` : ''}
       </div>`).join('');
   }
@@ -181,11 +181,11 @@ export function renderBrowser(b: BrowserState): string {
   return `
     <div class="browser">
       <div class="browser-header">
-        <button class="icon-btn" data-action="browse-back" ${b.path.length === 0 ? 'disabled' : ''} title="Zurück">
+        <button type="button" class="icon-btn" data-action="browse-back" ${b.path.length === 0 ? 'disabled' : ''} title="Zurück">
           ${ICONS.chevronLeft}
         </button>
         <div class="browser-title">Quellen</div>
-        <button class="icon-btn" data-action="browse-close" title="Schließen">${ICONS.close}</button>
+        <button type="button" class="icon-btn" data-action="browse-close" title="Schließen">${ICONS.close}</button>
       </div>
       <div class="crumbs" data-scroll="crumbs">${crumbs}</div>
       <div class="browse-list" data-scroll="browse-list">${list}</div>
@@ -223,7 +223,7 @@ export function renderGroupPanel(m: GroupPanelModel): string {
           ${dot(row.state)}
           <span class="group-name">${escapeHtml(row.name)}</span>
           ${m.canUnjoin && !m.busy ? `
-            <button class="icon-btn" data-action="group-unjoin" data-entity="${escapeHtml(row.entityId)}"
+            <button type="button" class="icon-btn" data-action="group-unjoin" data-entity="${escapeHtml(row.entityId)}"
                     title="Aus Gruppe lösen">${ICONS.close}</button>` : ''}
         </div>`).join('')}
     </div>` : '';
@@ -257,7 +257,7 @@ export function renderGroupPanel(m: GroupPanelModel): string {
       <div class="browser-header">
         <div class="browser-title">Lautsprecher-Gruppen</div>
         ${m.busy ? '<span class="spinner"></span>' : ''}
-        <button class="icon-btn" data-action="group-close" title="Schließen">${ICONS.close}</button>
+        <button type="button" class="icon-btn" data-action="group-close" title="Schließen">${ICONS.close}</button>
       </div>
       ${m.error ? `<div class="group-error">${escapeHtml(m.error)}</div>` : ''}
       <div class="group-body" data-scroll="group-body">
@@ -268,11 +268,11 @@ export function renderGroupPanel(m: GroupPanelModel): string {
       </div>
       <div class="group-actions">
         ${m.canJoin && m.candidates.length > 0 ? `
-          <button class="btn" data-action="group-join" ${checkedCount === 0 || m.busy ? 'disabled' : ''}>
+          <button type="button" class="btn" data-action="group-join" ${checkedCount === 0 || m.busy ? 'disabled' : ''}>
             ${checkedCount > 0 ? `Hinzufügen (${checkedCount})` : 'Hinzufügen'}
           </button>` : ''}
         ${m.canUnjoin && m.currentGroup.length > 0 ? `
-          <button class="btn secondary" data-action="group-unjoin-all" ${m.busy ? 'disabled' : ''}>
+          <button type="button" class="btn secondary" data-action="group-unjoin-all" ${m.busy ? 'disabled' : ''}>
             Gruppe auflösen
           </button>` : ''}
       </div>
@@ -290,7 +290,7 @@ export function renderExtrasPanel(extras: ExtraEntity[]): string {
       return `
         <div class="extra-row">
           ${icon}${label}
-          <button class="toggle ${x.on ? 'on' : ''}" data-action="extra-switch"
+          <button type="button" class="toggle ${x.on ? 'on' : ''}" data-action="extra-switch"
                   data-entity="${escapeHtml(x.entityId)}" role="switch" aria-checked="${x.on ?? false}"
                   title="${escapeHtml(x.label)}">
             <span class="knob"></span>
@@ -321,7 +321,7 @@ export function renderExtrasPanel(extras: ExtraEntity[]): string {
     <div class="browser">
       <div class="browser-header">
         <div class="browser-title">Geräte-Extras</div>
-        <button class="icon-btn" data-action="extras-close" title="Schließen">${ICONS.close}</button>
+        <button type="button" class="icon-btn" data-action="extras-close" title="Schließen">${ICONS.close}</button>
       </div>
       <div class="group-body" data-scroll="extras-body">
         ${rows || '<div class="browse-loading muted">Keine Extras für dieses Gerät verfügbar.</div>'}

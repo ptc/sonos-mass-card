@@ -11,9 +11,11 @@ import { fetchBrowse, initialBrowserState, type BrowseItem, type BrowsePathEntry
 import {
   canJoin, canUnjoin, computeGroups, groupMemberLists, groupOf, joinPlayers, unjoinPlayer,
 } from './groups.ts';
+import { computeRenderKey, entityKeyData } from './renderkey.ts';
+import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.0.0';
+const CARD_VERSION = '1.0.1';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -36,6 +38,9 @@ class SonosMassCard extends HTMLElement {
     leader: undefined as string | undefined,
   };
   private _extrasOpen = false;
+  private _lastKey = '';
+  private _renderScheduled = false;
+  private _currentExtras: ExtraEntity[] = [];
 
   constructor() {
     super();
@@ -62,6 +67,7 @@ class SonosMassCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     this._config = config;
     this._selectedEntity = undefined;
+    this._lastKey = '';
     void this._update();
   }
 
@@ -99,7 +105,7 @@ class SonosMassCard extends HTMLElement {
     } finally {
       this._loading = false;
     }
-    this._render();
+    this._refresh();
   }
 
   /** Remember scroll positions of scrollable sections across re-renders. */
@@ -116,16 +122,70 @@ class SonosMassCard extends HTMLElement {
     });
   }
 
-  private _render(): void {
+  /**
+   * Render only when render-relevant data actually changed (render key).
+   * HA pushes a new `hass` object on every state change of any entity – without
+   * this check the card would fully re-render constantly and become unusable.
+   * Renders are coalesced through requestAnimationFrame.
+   */
+  private _refresh(force = false): void {
+    if (!this._hass || !this._config) return;
+    const entity = this._selectedState;
+    this._currentExtras = this._selectedEntity && this._registry
+      ? discoverExtras(this._hass, this._registry, this._selectedEntity)
+      : [];
+    const groupModel = this._group.open && this._selectedEntity ? this._groupModel() : null;
+
+    const key = computeRenderKey({
+      title: this._config.title ?? 'Musik',
+      selected: this._selectedEntity,
+      players: this._players.map((p) => [p.entity_id, p.name, p.state, p.platform, p.groupMembers.join(',')]),
+      entity: entityKeyData(entity),
+      browser: this._browser.open ? {
+        loading: this._browser.loading,
+        error: this._browser.error,
+        rootTitle: this._browser.rootTitle,
+        path: this._browser.path.map((p) => p.id),
+        items: this._browser.items.map((i) =>
+          [i.media_content_id, i.title, i.thumbnail, i.can_play, i.can_expand, i.media_class]),
+      } : null,
+      group: groupModel ? {
+        busy: groupModel.busy,
+        error: groupModel.error,
+        currentGroup: groupModel.currentGroup.map((r) => [r.entityId, r.name, r.state]),
+        candidates: groupModel.candidates.map((c) => [c.entityId, c.name, c.state, c.checked]),
+        leaders: groupModel.leaders.map((l) => [l.entityId, l.name]),
+        leader: groupModel.leader,
+        canJoin: groupModel.canJoin,
+        canUnjoin: groupModel.canUnjoin,
+      } : null,
+      extrasOpen: this._extrasOpen,
+      extras: this._extrasOpen
+        ? this._currentExtras.map((x) => [x.entityId, x.domain, x.label, x.on, x.value, x.current])
+        : null,
+    });
+
+    if (!force && key === this._lastKey) return;
+    this._lastKey = key;
+    if (this._renderScheduled) return;
+    this._renderScheduled = true;
+    const schedule: (cb: () => void) => void = typeof requestAnimationFrame === 'function'
+      ? (cb) => requestAnimationFrame(cb)
+      : (cb) => setTimeout(cb, 16);
+    schedule(() => {
+      this._renderScheduled = false;
+      this._renderNow();
+    });
+  }
+
+  private _renderNow(): void {
     if (!this._config || !this._hass) return;
     this._saveScroll();
     const title = this._config.title ?? 'Musik';
     const entity = this._selectedState;
     const art = entity?.attributes?.entity_picture as string | undefined;
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
-    const extras = this._selectedEntity && this._registry
-      ? discoverExtras(this._hass, this._registry, this._selectedEntity)
-      : [];
+    const extras = this._currentExtras;
 
     this._root.innerHTML = `
       <style>${BASE_CSS}</style>
@@ -210,7 +270,7 @@ class SonosMassCard extends HTMLElement {
       this._browser = initialBrowserState();
       this._group.open = false;
       this._extrasOpen = false;
-      this._render();
+      this._refresh(true);
       return;
     }
     if (!entity) return;
@@ -238,12 +298,12 @@ class SonosMassCard extends HTMLElement {
         this._group.open = false;
         this._extrasOpen = false;
         this._browser = { ...initialBrowserState(), open: true, loading: true };
-        this._render();
+        this._refresh(true);
         await this._browseFetch();
         break;
       case 'browse-close':
         this._browser = initialBrowserState();
-        this._render();
+        this._refresh(true);
         break;
       case 'browse-back':
         await this._browseGoTo(this._browser.path.length - 2);
@@ -267,17 +327,17 @@ class SonosMassCard extends HTMLElement {
         this._browser = initialBrowserState();
         this._extrasOpen = false;
         this._group = { open: true, busy: false, error: undefined, checked: new Set(), leader: undefined };
-        this._render();
+        this._refresh(true);
         break;
       case 'group-close':
         this._group.open = false;
-        this._render();
+        this._refresh(true);
         break;
       case 'group-toggle': {
         const id = target.dataset.entity!;
         if (this._group.checked.has(id)) this._group.checked.delete(id);
         else this._group.checked.add(id);
-        this._render();
+        this._refresh(true);
         break;
       }
       case 'group-join':
@@ -293,11 +353,11 @@ class SonosMassCard extends HTMLElement {
         this._browser = initialBrowserState();
         this._group.open = false;
         this._extrasOpen = true;
-        this._render();
+        this._refresh(true);
         break;
       case 'extras-close':
         this._extrasOpen = false;
-        this._render();
+        this._refresh(true);
         break;
       case 'extra-switch': {
         const entityId = target.dataset.entity!;
@@ -315,7 +375,7 @@ class SonosMassCard extends HTMLElement {
     if (members.length === 0) return;
     this._group.busy = true;
     this._group.error = undefined;
-    this._render();
+    this._refresh(true);
     try {
       await joinPlayers(this._hass, model.leader, members);
       this._group.checked.clear();
@@ -323,14 +383,14 @@ class SonosMassCard extends HTMLElement {
       this._group.error = err instanceof Error ? err.message : String(err);
     }
     this._group.busy = false;
-    this._render();
+    this._refresh(true);
   }
 
   private async _groupUnjoin(entityId: string): Promise<void> {
     if (!this._hass) return;
     this._group.busy = true;
     this._group.error = undefined;
-    this._render();
+    this._refresh(true);
     try {
       await unjoinPlayer(this._hass, entityId);
       this._group.checked.delete(entityId);
@@ -338,7 +398,7 @@ class SonosMassCard extends HTMLElement {
       this._group.error = err instanceof Error ? err.message : String(err);
     }
     this._group.busy = false;
-    this._render();
+    this._refresh(true);
   }
 
   private async _groupUnjoinAll(): Promise<void> {
@@ -346,7 +406,7 @@ class SonosMassCard extends HTMLElement {
     const members = this._groupModel().currentGroup.map((r) => r.entityId);
     this._group.busy = true;
     this._group.error = undefined;
-    this._render();
+    this._refresh(true);
     // Parallel calls: the Sonos integration coalesces them into one optimized unjoin.
     const results = await Promise.allSettled(members.map((id) => unjoinPlayer(this._hass!, id)));
     const failed = results.find((r) => r.status === 'rejected');
@@ -354,7 +414,7 @@ class SonosMassCard extends HTMLElement {
       this._group.error = failed.status === 'rejected' ? String(failed.reason) : 'Unjoin fehlgeschlagen';
     }
     this._group.busy = false;
-    this._render();
+    this._refresh(true);
   }
 
   /** Fetch the current browser level (root when `entry` is undefined). */
@@ -362,7 +422,7 @@ class SonosMassCard extends HTMLElement {
     if (!this._hass || !this._selectedEntity) return;
     this._browser.loading = true;
     this._browser.error = undefined;
-    this._render();
+    this._refresh(true);
     try {
       const result = await fetchBrowse(this._hass, this._selectedEntity, entry);
       if (!entry) this._browser.rootTitle = result.title || 'Quellen';
@@ -372,7 +432,7 @@ class SonosMassCard extends HTMLElement {
       this._browser.items = [];
     }
     this._browser.loading = false;
-    this._render();
+    this._refresh(true);
   }
 
   /** Navigate to a breadcrumb depth: -1 = root, 0..n-1 = path entry. */
@@ -401,7 +461,7 @@ class SonosMassCard extends HTMLElement {
       media_content_type: item.media_content_type,
     });
     this._browser = initialBrowserState();
-    this._render();
+    this._refresh(true);
   }
 
   private _onSliderInput(event: Event): void {
@@ -427,7 +487,7 @@ class SonosMassCard extends HTMLElement {
     const action = target.dataset?.action;
     if (action === 'group-leader') {
       this._group.leader = target.value;
-      this._render();
+      this._refresh(true);
       return;
     }
     if (action === 'extra-select') {
