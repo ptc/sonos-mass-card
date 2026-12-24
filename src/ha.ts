@@ -28,6 +28,8 @@ export interface Registry {
 export interface PlayerInfo {
   entity_id: string;
   name: string;
+  /** Originaler friendly_name (für Tooltip). */
+  fullName: string;
   state: string;
   platform: string;
   deviceId?: string;
@@ -90,6 +92,52 @@ function friendlyName(hass: Hass, entityId: string): string {
   return hass.states[entityId]?.attributes?.friendly_name ?? entityId;
 }
 
+/**
+ * Bereinigt Anzeige-Namen: entfernte doppelte Wörter
+ * („Schlafzimmer Sonos Lampe Schlafzimmer“ -> „Schlafzimmer Sonos Lampe“).
+ */
+export function cleanName(name: string): string {
+  const tokens = name.split(/\s+/).filter(Boolean);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const token of tokens) {
+    const key = token.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(token);
+  }
+  return out.join(' ') || name;
+}
+
+/**
+ * Ermittelt den Anzeige-Namen für einen Player:
+ * 1. Config-Override (names), 2. sonst der kürzeste bereinigte Kandidat aus
+ * Device-Name (name_by_user zuerst) und friendly_name.
+ */
+export function displayName(
+  hass: Hass,
+  registry: Registry,
+  entityId: string,
+  config: SonosMassCardConfig,
+): string {
+  const override = config.names?.[entityId];
+  if (override) return override;
+
+  const device = deviceOf(registry, entityId);
+  const candidates: string[] = [];
+  if (device?.name_by_user) candidates.push(device.name_by_user);
+  if (device?.name) candidates.push(device.name);
+  candidates.push(friendlyName(hass, entityId));
+
+  const cleaned = candidates.map(cleanName).filter((c) => c.length > 0);
+  // Kürzester Name gewinnt; bei Gleichstand gilt die Reihenfolge der Kandidaten.
+  let best = cleaned[0] ?? entityId;
+  for (const c of cleaned) {
+    if (c.length < best.length) best = c;
+  }
+  return best;
+}
+
 function groupMembersOf(entity: HassEntity | undefined): string[] {
   const members = entity?.attributes?.group_members;
   return Array.isArray(members) ? members : [];
@@ -126,7 +174,8 @@ export function discoverPlayers(hass: Hass, config: SonosMassCardConfig, registr
     const device = deviceOf(registry, entityId);
     players.push({
       entity_id: entityId,
-      name: friendlyName(hass, entityId),
+      name: displayName(hass, registry, entityId, config),
+      fullName: friendlyName(hass, entityId),
       state: entity.state,
       platform,
       deviceId: device?.id,

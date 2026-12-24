@@ -1,6 +1,6 @@
 /** Shared card styles. Kept dependency-free and themeable via CSS variables. */
 export const BASE_CSS = `
-  :host { display: block; }
+  :host { display: block; overflow-anchor: none; }
   * { box-sizing: border-box; }
   ha-card {
     padding: 14px 16px 16px;
@@ -33,10 +33,25 @@ export const BASE_CSS = `
   .icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
 
   /* Player selector chips */
+  .players-wrap { display: flex; align-items: center; gap: 4px; }
+  .players-wrap .players { flex: 1; min-width: 0; }
+  .players-nav {
+    width: 26px; height: 26px; flex: none; border-radius: 50%;
+    background: var(--secondary-background-color); color: var(--secondary-text-color);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .players-nav:hover { color: var(--primary-text-color); }
+  .players-nav svg { width: 16px; height: 16px; fill: currentColor; }
+  .players-nav[hidden] { display: none; }
   .players {
     display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px;
-    scrollbar-width: thin;
+    scrollbar-width: thin; overscroll-behavior-x: contain;
   }
+  .players::-webkit-scrollbar { height: 6px; }
+  .players::-webkit-scrollbar-thumb {
+    background: var(--secondary-text-color); border-radius: 3px; opacity: 0.4;
+  }
+  .players::-webkit-scrollbar-track { background: transparent; }
   .player-chip {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 6px 12px; border-radius: 16px; white-space: nowrap;
@@ -102,6 +117,8 @@ export const BASE_CSS = `
   .seek-row, .volume-row {
     display: flex; align-items: center; gap: 10px; margin: 6px 0;
   }
+  .seek-row.seek-disabled { opacity: 0.35; }
+  .seek-row.seek-disabled input { cursor: default; }
   .seek-row input[type="range"], .volume-row input[type="range"] {
     flex: 1; accent-color: var(--primary-color); height: 4px; cursor: pointer;
   }

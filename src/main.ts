@@ -1,5 +1,5 @@
 import type { Hass, HassEntity, SonosMassCardConfig } from './types.ts';
-import { discoverPlayers, loadRegistry, type PlayerInfo, type Registry } from './ha.ts';
+import { discoverPlayers, loadRegistry, cleanName, type PlayerInfo, type Registry } from './ha.ts';
 import { BASE_CSS } from './style.ts';
 import { currentPosition, formatTime, nextRepeatMode } from './media.ts';
 import {
@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.0.2';
+const CARD_VERSION = '1.1.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -48,6 +48,7 @@ class SonosMassCard extends HTMLElement {
     this._root.addEventListener('click', (e) => void this._onClick(e));
     this._root.addEventListener('input', (e) => this._onSliderInput(e));
     this._root.addEventListener('change', (e) => void this._onChange(e));
+    this._root.addEventListener('wheel', (e) => this._onWheel(e as WheelEvent), { passive: false });
   }
 
   connectedCallback(): void {
@@ -181,6 +182,7 @@ class SonosMassCard extends HTMLElement {
   private _renderNow(): void {
     if (!this._config || !this._hass) return;
     this._saveScroll();
+    const focus = this._captureFocus();
     const title = this._config.title ?? 'Musik';
     const entity = this._selectedState;
     const art = entity?.attributes?.entity_picture as string | undefined;
@@ -201,13 +203,57 @@ class SonosMassCard extends HTMLElement {
         ${this._extrasOpen ? renderExtrasPanel(extras) : ''}
       </ha-card>`;
     this._restoreScroll();
+    this._restoreFocus(focus);
+    this._updatePlayersNav();
+  }
+
+  /** Zeigt die ‹ › Scroll-Buttons nur, wenn die Player-Leiste überläuft. */
+  private _updatePlayersNav(): void {
+    const el = this._root.querySelector<HTMLElement>('.players');
+    if (!el) return;
+    const overflow = el.scrollWidth - el.clientWidth > 4;
+    this._root.querySelectorAll<HTMLElement>('.players-nav').forEach((b) => { b.hidden = !overflow; });
+  }
+
+  /** Merk dir das fokussierte Element, damit es nach einem Re-Render den Fokus behält. */
+  private _captureFocus(): { action: string; entity?: string; idx?: string } | null {
+    const el = this._root.activeElement as HTMLElement | null;
+    if (!el || !el.dataset || !el.dataset.action) return null;
+    return { action: el.dataset.action, entity: el.dataset.entity, idx: el.dataset.idx };
+  }
+
+  private _restoreFocus(f: { action: string; entity?: string; idx?: string } | null): void {
+    if (!f) return;
+    let sel = `[data-action="${f.action}"]`;
+    if (f.entity) sel += `[data-entity="${CSS.escape(f.entity)}"]`;
+    if (f.idx !== undefined) sel += `[data-idx="${CSS.escape(f.idx)}"]`;
+    const el = this._root.querySelector<HTMLElement>(sel);
+    if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+  }
+
+  /** Mausrad über der Player-Leiste scrollt horizontal (statt die Seite zu scrollen). */
+  private _onWheel(event: WheelEvent): void {
+    const target = event.target as HTMLElement;
+    const el = target.closest?.('[data-scroll="players"], [data-scroll="crumbs"]') as HTMLElement | null;
+    if (!el) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return; // schon horizontale Bewegung
+    const max = el.scrollWidth - el.clientWidth;
+    if (max <= 0) return; // nichts zu scrollen
+    const next = el.scrollLeft + event.deltaY;
+    // An den Enden die Seite normal weiterscrollen lassen
+    if ((next <= 0 && event.deltaY < 0) || (next >= max && event.deltaY > 0)) return;
+    event.preventDefault();
+    el.scrollLeft = next;
   }
 
   private _groupModel(): GroupPanelModel {
     const hass = this._hass!;
     const selected = this._selectedEntity!;
     const entity = this._selectedState;
-    const nameOf = (id: string): string => hass.states[id]?.attributes?.friendly_name ?? id;
+    const nameOf = (id: string): string => {
+      const player = this._players.find((p) => p.entity_id === id);
+      return player ? player.name : cleanName(hass.states[id]?.attributes?.friendly_name ?? id);
+    };
     const stateOf = (id: string): string => hass.states[id]?.state ?? 'unknown';
 
     const group = groupOf(this._groups, selected) ?? [];
@@ -271,6 +317,16 @@ class SonosMassCard extends HTMLElement {
       this._group.open = false;
       this._extrasOpen = false;
       this._refresh(true);
+      return;
+    }
+    if (action === 'players-scroll') {
+      const el = this._root.querySelector<HTMLElement>('.players');
+      if (el) {
+        el.scrollBy({
+          left: Number(target.dataset.dir) * Math.max(150, el.clientWidth * 0.7),
+          behavior: 'smooth',
+        });
+      }
       return;
     }
     if (!entity) return;

@@ -28,4 +28,6 @@ export interface SonosMassCardConfig {
   platforms?: string[];
   /** Hide players that are unavailable. Default: true */
   hide_unavailable?: boolean;
+  /** Display name overrides: entity_id -> label. */
+  names?: Record<string, string>;
 }

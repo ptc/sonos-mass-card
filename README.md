@@ -55,9 +55,16 @@ platforms:                       # optional: nur diese Integrationen anzeigen
   - sonos
   - music_assistant              # Standard, wenn nicht gesetzt; [] = alle Plattformen
 hide_unavailable: true           # optional, Standard: true
+names:                           # optional: Anzeige-Namen überschreiben
+  media_player.schlafzimmer_schlafzimmer_sonos_lampe_schlafzimmer: Schlafzimmer
 ```
 
 Die Karte kann auch komplett über den visuellen Editor konfiguriert werden.
+
+**Automatische Namens-Bereinigung:** Doppelte Wörter in langen Friendly-Names werden
+entfernt („Schlafzimmer Sonos Lampe Schlafzimmer“ → „Schlafzimmer Sonos Lampe“), und der
+kürzeste sinnvolle Name aus Device-Registry und Friendly-Name wird angezeigt. Der
+Originalname steht im Tooltip. Mit `names:` (siehe oben) lässt sich jeder Name überschreiben.
 
 ## Wie die Erkennung funktioniert (Standard-HA-API)
 
@@ -89,6 +96,9 @@ npm run build   # Bundle nach ./sonos-mass-card.js (eingecheckt, für HACS/manue
 npm run dev     # Watch-Modus
 npm test        # Unit-Tests (node:test, kein Framework nötig)
 npx tsc --noEmit
+
+# E2E-Tests mit Headless-Chromium (einmalig: npx playwright install chromium)
+npm run test:e2e
 ```
 
 Projektstruktur:

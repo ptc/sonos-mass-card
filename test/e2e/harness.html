@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>sonos-mass-card repro harness</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; --primary-color: #03a9f4; --primary-text-color: #212121;
+           --secondary-text-color: #727272; --card-background-color: #fff; --secondary-background-color: #f0f0f0;
+           --text-primary-color: #fff; --divider-color: #e0e0e0; }
+    ha-card { display: block; background: var(--card-background-color); border-radius: 12px; }
+    #outside { padding: 20px; background: #eee; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div style="height: 1800px; background: linear-gradient(#ddd, #bbb);">Platzhalter oben (macht die Seite scrollbar)</div>
+  <div id="outside">Outside-Klickfläche (Kontrolle)</div>
+  <sonos-mass-card id="card"></sonos-mass-card>
+  <div style="height: 1800px; background: linear-gradient(#bbb, #ddd);">Platzhalter unten</div>
+
+  <script src="../../sonos-mass-card.js"></script>
+  <script>
+    // Minimaler ha-card-Stub (in HA wird er vom Frontend definiert)
+    if (!customElements.get('ha-card')) {
+      customElements.define('ha-card', class extends HTMLElement {});
+    }
+
+    const ALL_FEATURES = 1|2|4|8|16|32|128|256|512|4096|16384|32768|131072|262144|524288;
+    const mp = (id, name, state, extra = {}) => ({
+      entity_id: id, state, last_changed: '', last_updated: '',
+      attributes: {
+        friendly_name: name, supported_features: ALL_FEATURES, volume_level: 0.4,
+        is_volume_muted: false, shuffle: false, repeat: 'off',
+        media_duration: 200, media_position: 30,
+        media_position_updated_at: new Date().toISOString(),
+        ...extra,
+      },
+    });
+
+    const states = {
+      'media_player.beam': mp('media_player.beam', 'Beam', 'playing', {
+        media_title: 'Song', media_artist: 'Artist', media_album_name: 'Album',
+        entity_picture: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+        app_name: 'Spotify',
+        group_members: ['media_player.beam', 'media_player.roam'],
+      }),
+      'media_player.roam': mp('media_player.roam', 'Roam', 'paused', {
+        group_members: ['media_player.beam', 'media_player.roam'],
+      }),
+      'media_player.mass': mp('media_player.mass', 'MA Player', 'idle', {}),
+      'media_player.messy': mp('media_player.messy', 'Schlafzimmer Sonos Lampe Schlafzimmer', 'idle', {}),
+      'switch.beam_night_sound': { entity_id: 'switch.beam_night_sound', state: 'on', last_changed: '', last_updated: '', attributes: { friendly_name: 'Beam Night sound' } },
+      'number.beam_bass': { entity_id: 'number.beam_bass', state: '0', last_changed: '', last_updated: '', attributes: { friendly_name: 'Beam Bass', min: -10, max: 10, step: 1 } },
+    };
+
+    const entityRegistry = [
+      { entity_id: 'media_player.beam', platform: 'sonos', device_id: 'dev1' },
+      { entity_id: 'media_player.roam', platform: 'sonos', device_id: 'dev2' },
+      { entity_id: 'media_player.mass', platform: 'music_assistant', device_id: 'dev3' },
+      { entity_id: 'media_player.messy', platform: 'sonos', device_id: 'dev4' },
+      { entity_id: 'switch.beam_night_sound', platform: 'sonos', device_id: 'dev1', translation_key: 'night_sound', original_name: 'Night sound' },
+      { entity_id: 'number.beam_bass', platform: 'sonos', device_id: 'dev1', translation_key: 'bass', original_name: 'Bass' },
+    ];
+    const deviceRegistry = [
+      { id: 'dev1', name: 'Beam', model: 'Sonos Beam' },
+      { id: 'dev2', name: 'Roam', model: 'Sonos Roam' },
+      { id: 'dev3', name: 'MA Player', model: 'MA' },
+      { id: 'dev4', name: 'Sonos Lampe', model: 'Sonos Lampe' },
+    ];
+
+    const browseRoot = {
+      title: 'Quellen',
+      children: [
+        { title: 'Favoriten', media_content_id: 'FV:2', media_content_type: 'favorite', can_play: true, can_expand: true, media_class: 'directory' },
+        { title: 'Song A', media_content_id: 'track1', media_content_type: 'music', can_play: true, can_expand: false, media_class: 'track' },
+      ],
+    };
+
+    window.__serviceCalls = [];
+    window.mockHass = {
+      states,
+      services: {
+        media_player: { join: {}, unjoin: {}, play_media: {}, media_play: {}, media_pause: {}, media_next_track: {}, media_previous_track: {}, media_seek: {}, volume_set: {}, volume_mute: {}, shuffle_set: {}, repeat_set: {}, turn_on: {}, turn_off: {} },
+        switch: { turn_on: {}, turn_off: {} },
+        number: { set_value: {} },
+        select: { select_option: {} },
+      },
+      language: 'de', locale: {}, connected: true,
+      callService: async (domain, service, data, target) => {
+        window.__serviceCalls.push({ domain, service, data, target });
+        // State-Änderung wie in echtem HA simulieren + neues hass-Objekt pushen
+        const id = target && target.entity_id;
+        const s = id && states[id];
+        if (s) {
+          if (service === 'media_pause') { s.state = 'paused'; }
+          if (service === 'media_play') { s.state = 'playing'; s.attributes.media_position_updated_at = new Date().toISOString(); }
+          if (service === 'volume_set') { s.attributes.volume_level = data.volume_level; }
+          if (service === 'volume_mute') { s.attributes.is_volume_muted = data.is_volume_muted; }
+          if (service === 'shuffle_set') { s.attributes.shuffle = data.shuffle; }
+          if (service === 'repeat_set') { s.attributes.repeat = data.repeat; }
+          if (service === 'turn_off') { s.state = 'off'; }
+          if (service === 'turn_on') { s.state = 'idle'; }
+          if (service === 'media_next_track' || service === 'media_previous_track') {
+            s.attributes.media_title = 'Anderer Song ' + Math.floor(Math.random() * 100);
+            s.attributes.media_position = 0;
+            s.attributes.media_position_updated_at = new Date().toISOString();
+          }
+          if (service === 'media_seek') { s.attributes.media_position = data.seek_position; s.attributes.media_position_updated_at = new Date().toISOString(); }
+          if (domain === 'switch') { s.state = s.state === 'on' ? 'off' : 'on'; }
+          if (domain === 'number') { s.state = String(data.value); }
+        }
+        const card = document.getElementById('card');
+        if (card) card.hass = Object.assign({}, window.mockHass, { states: Object.assign({}, states) });
+      },
+      callWS: async (msg) => {
+        if (msg.type === 'config/entity_registry/list') return entityRegistry;
+        if (msg.type === 'config/device_registry/list') return deviceRegistry;
+        if (msg.type === 'media_player/browse_media') return browseRoot;
+        throw new Error('unexpected WS: ' + msg.type);
+      },
+    };
+
+    const card = document.getElementById('card');
+    card.hass = window.mockHass;
+    card.setConfig({ type: 'custom:sonos-mass-card', title: 'Test' });
+  </script>
+</body>
+</html>

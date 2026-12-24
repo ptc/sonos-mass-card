@@ -45,14 +45,18 @@ export function renderPlayers(players: PlayerInfo[], selectedId?: string): strin
     const grouped = p.groupMembers.length > 1;
     return `
       <button type="button" class="player-chip ${selected ? 'selected' : ''}" data-action="select-player"
-              data-entity="${escapeHtml(p.entity_id)}" title="${escapeHtml(p.entity_id)}">
+              data-entity="${escapeHtml(p.entity_id)}" title="${escapeHtml(p.fullName)}&#10;${escapeHtml(p.entity_id)}">
         <span class="dot" style="background: ${stateColor(p.state)}"></span>
         <span>${escapeHtml(p.name)}</span>
         ${grouped ? `<span class="group-icon">${ICONS.group}</span>` : ''}
         ${badge ? `<span class="badge ${badgeClass}">${escapeHtml(badge)}</span>` : ''}
       </button>`;
   }).join('');
-  return `<div class="players" data-scroll="players">${chips}</div>`;
+  return `<div class="players-wrap">
+    <button type="button" class="players-nav" data-action="players-scroll" data-dir="-1" title="Weitere Player" hidden>${ICONS.chevronLeft}</button>
+    <div class="players" data-scroll="players">${chips}</div>
+    <button type="button" class="players-nav" data-action="players-scroll" data-dir="1" title="Weitere Player" hidden>${ICONS.chevronRight}</button>
+  </div>`;
 }
 
 function ctrlBtn(action: string, icon: string, enabled: boolean, opts: { active?: boolean; big?: boolean; title?: string } = {}): string {
@@ -75,6 +79,8 @@ export function renderNowPlaying(entity: HassEntity | undefined): string {
   const duration = mediaDuration(entity);
   const pos = Math.min(currentPosition(entity), duration || Infinity);
   const canSeek = supports(entity, FEATURES.SEEK) && duration > 0;
+  // Seek-Zeile IMMER rendern (disabled wenn nicht spulbar), damit die Card-Höhe
+  // zwischen Tracks/Radio konstant bleibt und die Seite nicht springt.
 
   const playing = state === 'playing';
   const canPlayPause = playing ? supports(entity, FEATURES.PAUSE) : supports(entity, FEATURES.PLAY);
@@ -101,13 +107,12 @@ export function renderNowPlaying(entity: HassEntity | undefined): string {
         </div>
       </div>
 
-      ${canSeek ? `
-      <div class="seek-row">
+      <div class="seek-row ${canSeek ? '' : 'seek-disabled'}">
         <span class="time" id="smc-pos">${formatTime(pos)}</span>
-        <input type="range" id="smc-seek" data-action="seek" min="0" max="${Math.round(duration)}"
-               value="${Math.round(pos)}" step="1" aria-label="Position" />
+        <input type="range" id="smc-seek" data-action="seek" min="0" max="${Math.max(1, Math.round(duration))}"
+               value="${Math.round(pos)}" step="1" aria-label="Position" ${canSeek ? '' : 'disabled'} />
         <span class="time">${formatTime(duration)}</span>
-      </div>` : ''}
+      </div>
 
       <div class="controls">
         ${ctrlBtn('shuffle', ICONS.shuffle, supports(entity, FEATURES.SHUFFLE_SET), { active: shuffle, title: 'Zufall' })}
