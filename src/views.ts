@@ -3,6 +3,7 @@ import { platformBadge, stateColor, type PlayerInfo } from './ha';
 import {
   FEATURES, supports, currentPosition, mediaDuration, formatTime, artworkUrl,
 } from './media';
+import type { BrowseItem, BrowserState } from './browse';
 import { ICONS } from './icons';
 
 export function escapeHtml(value: string): string {
@@ -17,6 +18,8 @@ export function renderHeader(title: string, entity?: HassEntity): string {
     <div class="header">
       <div class="title">${escapeHtml(title)}</div>
       <div class="actions">
+        ${supports(entity, FEATURES.BROWSE_MEDIA) ? `
+          <button class="icon-btn" data-action="browse" title="Quellen durchsuchen">${ICONS.playlist}</button>` : ''}
         ${powerSupported ? `
           <button class="icon-btn" data-action="power" title="${isOff ? 'Einschalten' : 'Ausschalten'}">
             ${ICONS.power}
@@ -117,5 +120,69 @@ export function renderNowPlaying(entity: HassEntity | undefined): string {
                  value="${Math.round(volume * 100)}" aria-label="Lautstärke" />
           <span class="time" id="smc-vol-label">${Math.round(volume * 100)}%</span>` : ''}
       </div>` : ''}
+    </div>`;
+}
+
+const CLASS_ICONS: Record<string, string> = {
+  album: ICONS.album,
+  track: ICONS.music,
+  song: ICONS.music,
+  music: ICONS.music,
+  artist: ICONS.microphone,
+  playlist: ICONS.playlist,
+  directory: ICONS.folder,
+  genre: ICONS.tuner,
+  radio: ICONS.radio,
+  radio_station: ICONS.radio,
+  app: ICONS.speaker,
+  source: ICONS.tuner,
+};
+
+function browseItemIcon(item: BrowseItem): string {
+  return CLASS_ICONS[item.media_class ?? ''] ?? ICONS.music;
+}
+
+/** Sources browser overlay (media_player/browse_media). */
+export function renderBrowser(b: BrowserState): string {
+  const crumbs = [
+    `<span class="crumb" data-action="browse-crumb" data-depth="-1">${escapeHtml(b.rootTitle)}</span>`,
+    ...b.path.map((p, i) =>
+      `<span class="crumb-sep">›</span><span class="crumb" data-action="browse-crumb" data-depth="${i}">${escapeHtml(p.title)}</span>`),
+  ].join('');
+
+  let list: string;
+  if (b.loading) {
+    list = `<div class="browse-loading"><span class="spinner"></span> Lade …</div>`;
+  } else if (b.error) {
+    list = `<div class="browse-loading">Fehler: ${escapeHtml(b.error)}</div>`;
+  } else if (b.items.length === 0) {
+    list = `<div class="browse-loading muted">Keine Inhalte auf dieser Ebene.</div>`;
+  } else {
+    list = b.items.map((item, i) => `
+      <div class="browse-item" data-action="browse-open" data-idx="${i}">
+        ${item.thumbnail
+          ? `<img class="browse-thumb" src="${escapeHtml(item.thumbnail)}" alt="" loading="lazy" />`
+          : `<div class="browse-thumb">${browseItemIcon(item)}</div>`}
+        <div class="browse-item-text">
+          <div class="browse-item-title">${escapeHtml(item.title)}</div>
+          ${item.media_class ? `<div class="browse-item-sub">${escapeHtml(item.media_class)}</div>` : ''}
+        </div>
+        ${item.can_play ? `
+          <button class="icon-btn" data-action="browse-play" data-idx="${i}" title="Abspielen">${ICONS.play}</button>`
+          : item.can_expand ? `<span class="icon-btn">${ICONS.chevronRight}</span>` : ''}
+      </div>`).join('');
+  }
+
+  return `
+    <div class="browser">
+      <div class="browser-header">
+        <button class="icon-btn" data-action="browse-back" ${b.path.length === 0 ? 'disabled' : ''} title="Zurück">
+          ${ICONS.chevronLeft}
+        </button>
+        <div class="browser-title">Quellen</div>
+        <button class="icon-btn" data-action="browse-close" title="Schließen">${ICONS.close}</button>
+      </div>
+      <div class="crumbs" data-scroll="crumbs">${crumbs}</div>
+      <div class="browse-list" data-scroll="browse-list">${list}</div>
     </div>`;
 }

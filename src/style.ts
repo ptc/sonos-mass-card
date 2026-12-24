@@ -118,4 +118,52 @@ export const BASE_CSS = `
   .play-btn:hover { background: var(--primary-color); filter: brightness(1.1); color: var(--text-primary-color, #fff); }
   .play-btn svg { width: 28px; height: 28px; }
   .play-btn:disabled { background: var(--disabled-text-color); }
+
+  /* Sources browser overlay */
+  .browser {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; flex-direction: column;
+    background: var(--ha-card-background, var(--card-background-color));
+    border-radius: inherit;
+  }
+  .browser-header { display: flex; align-items: center; gap: 4px; padding: 8px 8px 4px; }
+  .browser-title { flex: 1; font-size: 15px; font-weight: 600; color: var(--primary-text-color); padding-left: 4px; }
+  .crumbs {
+    display: flex; align-items: center; gap: 2px; overflow-x: auto;
+    padding: 0 14px 8px; font-size: 12px; color: var(--secondary-text-color);
+    scrollbar-width: none;
+  }
+  .crumb { cursor: pointer; white-space: nowrap; }
+  .crumb:hover { color: var(--primary-color); }
+  .crumb-sep { opacity: 0.5; }
+  .browse-list { flex: 1; overflow-y: auto; padding: 2px 8px 10px; max-height: 360px; }
+  .browse-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 8px; border-radius: 10px; cursor: pointer;
+  }
+  .browse-item:hover { background: var(--secondary-background-color); }
+  .browse-thumb {
+    width: 42px; height: 42px; flex: none;
+    border-radius: 8px; object-fit: cover;
+    background: var(--secondary-background-color);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .browse-thumb svg { width: 22px; height: 22px; fill: var(--secondary-text-color); }
+  .browse-item-text { flex: 1; min-width: 0; }
+  .browse-item-title {
+    font-size: 14px; color: var(--primary-text-color);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .browse-item-sub { font-size: 12px; color: var(--secondary-text-color); }
+  .browse-loading {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 28px 12px; color: var(--secondary-text-color); font-size: 14px;
+  }
+  .spinner {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--secondary-background-color);
+    border-top-color: var(--primary-color);
+    animation: smc-spin 0.8s linear infinite;
+  }
+  @keyframes smc-spin { to { transform: rotate(360deg); } }
 `;

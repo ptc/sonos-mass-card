@@ -2,10 +2,11 @@ import type { Hass, HassEntity, SonosMassCardConfig } from './types';
 import { discoverPlayers, loadRegistry, type PlayerInfo, type Registry } from './ha';
 import { BASE_CSS } from './style';
 import { currentPosition, formatTime, nextRepeatMode } from './media';
-import { escapeHtml, renderHeader, renderNowPlaying, renderPlayers } from './views';
+import { escapeHtml, renderBrowser, renderHeader, renderNowPlaying, renderPlayers } from './views';
+import { fetchBrowse, initialBrowserState, type BrowseItem, type BrowsePathEntry, type BrowserState } from './browse';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '0.3.0';
+const CARD_VERSION = '0.4.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -17,7 +18,8 @@ class SonosMassCard extends HTMLElement {
   private _loading = false;
   private _interacting = false;
   private _tickTimer?: number;
-  private _scrollPositions = new Map<string, number>();
+  private _scrollPositions = new Map<string, { left: number; top: number }>();
+  private _browser: BrowserState = initialBrowserState();
 
   constructor() {
     super();
@@ -77,14 +79,14 @@ class SonosMassCard extends HTMLElement {
   /** Remember scroll positions of scrollable sections across re-renders. */
   private _saveScroll(): void {
     this._root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => {
-      this._scrollPositions.set(el.dataset.scroll ?? '', el.scrollLeft);
+      this._scrollPositions.set(el.dataset.scroll ?? '', { left: el.scrollLeft, top: el.scrollTop });
     });
   }
 
   private _restoreScroll(): void {
     this._root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => {
       const pos = this._scrollPositions.get(el.dataset.scroll ?? '');
-      if (pos) el.scrollLeft = pos;
+      if (pos) { el.scrollLeft = pos.left; el.scrollTop = pos.top; }
     });
   }
 
@@ -104,6 +106,7 @@ class SonosMassCard extends HTMLElement {
           ${renderPlayers(this._players, this._selectedEntity)}
           ${renderNowPlaying(entity)}
         </div>
+        ${this._browser.open ? renderBrowser(this._browser) : ''}
       </ha-card>`;
     this._restoreScroll();
   }
@@ -136,6 +139,7 @@ class SonosMassCard extends HTMLElement {
 
     if (action === 'select-player') {
       this._selectedEntity = target.dataset.entity;
+      this._browser = initialBrowserState();
       this._render();
       return;
     }
@@ -160,7 +164,81 @@ class SonosMassCard extends HTMLElement {
       case 'power':
         await this._call('media_player', entity.state === 'off' ? 'turn_on' : 'turn_off');
         break;
+      case 'browse':
+        this._browser = { ...initialBrowserState(), open: true, loading: true };
+        this._render();
+        await this._browseFetch();
+        break;
+      case 'browse-close':
+        this._browser = initialBrowserState();
+        this._render();
+        break;
+      case 'browse-back':
+        await this._browseGoTo(this._browser.path.length - 2);
+        break;
+      case 'browse-crumb':
+        await this._browseGoTo(Number(target.dataset.depth));
+        break;
+      case 'browse-open': {
+        const item = this._browser.items[Number(target.dataset.idx)];
+        if (!item) break;
+        if (item.can_expand) await this._browseExpand(item);
+        else if (item.can_play) await this._browsePlay(item);
+        break;
+      }
+      case 'browse-play': {
+        const item = this._browser.items[Number(target.dataset.idx)];
+        if (item) await this._browsePlay(item);
+        break;
+      }
     }
+  }
+
+  /** Fetch the current browser level (root when `entry` is undefined). */
+  private async _browseFetch(entry?: BrowsePathEntry): Promise<void> {
+    if (!this._hass || !this._selectedEntity) return;
+    this._browser.loading = true;
+    this._browser.error = undefined;
+    this._render();
+    try {
+      const result = await fetchBrowse(this._hass, this._selectedEntity, entry);
+      if (!entry) this._browser.rootTitle = result.title || 'Quellen';
+      this._browser.items = result.children ?? [];
+    } catch (err) {
+      this._browser.error = err instanceof Error ? err.message : String(err);
+      this._browser.items = [];
+    }
+    this._browser.loading = false;
+    this._render();
+  }
+
+  /** Navigate to a breadcrumb depth: -1 = root, 0..n-1 = path entry. */
+  private async _browseGoTo(depth: number): Promise<void> {
+    if (depth < -1 || depth >= this._browser.path.length) return;
+    const entry = depth >= 0 ? this._browser.path[depth] : undefined;
+    this._browser.path = depth >= 0 ? this._browser.path.slice(0, depth + 1) : [];
+    this._scrollPositions.delete('browse-list');
+    await this._browseFetch(entry);
+  }
+
+  private async _browseExpand(item: BrowseItem): Promise<void> {
+    const entry: BrowsePathEntry = {
+      id: item.media_content_id,
+      type: item.media_content_type,
+      title: item.title,
+    };
+    this._browser.path.push(entry);
+    this._scrollPositions.delete('browse-list');
+    await this._browseFetch(entry);
+  }
+
+  private async _browsePlay(item: BrowseItem): Promise<void> {
+    await this._call('media_player', 'play_media', {
+      media_content_id: item.media_content_id,
+      media_content_type: item.media_content_type,
+    });
+    this._browser = initialBrowserState();
+    this._render();
   }
 
   private _onSliderInput(event: Event): void {
