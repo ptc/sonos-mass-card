@@ -1,11 +1,11 @@
 {
   "name": "sonos-mass-card",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Lightweight Lovelace card for Sonos and Music Assistant: sources browser, grouping, context-aware speaker options.",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2020 --outfile=dist/sonos-mass-card.js",
-    "dev": "esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=dist/sonos-mass-card.js --watch",
+    "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2020 --outfile=sonos-mass-card.js",
+    "dev": "esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=sonos-mass-card.js --watch",
     "test": "node --test test/"
   },
   "devDependencies": {

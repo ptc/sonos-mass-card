@@ -13,7 +13,7 @@ import {
 } from './groups.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '0.7.0';
+const CARD_VERSION = '1.0.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
