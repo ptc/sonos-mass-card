@@ -4,8 +4,6 @@ A clean, lightweight [Home Assistant](https://www.home-assistant.io/) Lovelace c
 
 ![Sonos Mass Card in action](screenshot/screenshot.png)
 
-> **Please note:** Sonos is a trademark of Sonos, Inc. This is an independent community project and is **not affiliated with, endorsed by, or sponsored by Sonos, Inc.**
-
 ## Features
 
 - 🎵 **Now playing** – cover art, play/pause, skip, seek, volume, shuffle & repeat
@@ -60,3 +58,7 @@ names:                # choose how a speaker is displayed
 ## License
 
 MIT
+
+## Trademarks
+
+Sonos is a trademark of Sonos, Inc. Home Assistant is a trademark of Nabu Casa, Inc. This is an independent community project and is **not affiliated with, endorsed by, or sponsored by** Sonos, Inc. or Nabu Casa, Inc.
