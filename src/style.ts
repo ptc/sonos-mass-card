@@ -4,7 +4,7 @@ export const BASE_CSS = `
   * { box-sizing: border-box; }
   ha-card {
     display: block;
-    padding: 14px 16px 16px;
+    padding: 5px;
     overflow: hidden;
     background: var(--ha-card-background, var(--card-background-color));
   }

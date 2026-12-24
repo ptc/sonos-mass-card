@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.6.2';
+const CARD_VERSION = '1.6.3';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
