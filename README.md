@@ -52,6 +52,7 @@ title: Living Room
 compact: true         # slim version: full-height cover on the left, all controls right of it
 browse_folders: true  # optional: show raw folders in the Music Assistant browser (default: off)
 player_dropdown: true # optional: speaker picker as a header dropdown instead of the chips row (default: off)
+show_title: false     # optional: hide the title in the header (default: shown)
 exclude:              # hide players you don't need, e.g. your TV
   - media_player.philips_tv
 names:                # choose how a speaker is displayed
@@ -67,6 +68,7 @@ You can also configure everything visually: open the card editor (pencil icon) �
 - **Grouping** uses Home Assistant's standard services and works with both Sonos and Music Assistant.
 - **Music Assistant browser:** by default you get the clean library view instead of folder trees. Set `browse_folders: true` if you want the raw folders back.
 - **Save space in the large view:** with `player_dropdown: true` the speaker chips row is replaced by a small dropdown in the header (with a Sonos/MA badge) – the card gets roughly 40px shorter.
+- **No title needed?** Set `show_title: false` to hide the title in the header – useful when your dashboard already shows a heading above the card.
 - The compact mode drops the title and the progress bar and puts the speaker picker as a dropdown next to the action buttons – perfect for small dashboard columns. Its height can be tuned with the CSS variable `--smc-compact-height` (default `120px`).
 
 ## Requirements

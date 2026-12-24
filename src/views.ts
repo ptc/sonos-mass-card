@@ -41,7 +41,7 @@ function renderPlayerSelect(players: PlayerInfo[], selectedId?: string, showBadg
 export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false, players?: PlayerInfo[], selectedId?: string): string {
   return `
     <div class="header">
-      <div class="title">${escapeHtml(title)}</div>
+      ${title ? `<div class="title">${escapeHtml(title)}</div>` : ''}
       <div class="actions">${renderHeaderActions(entity, showGroup, showExtras)}
         ${players && players.length > 0 ? renderPlayerSelect(players, selectedId, true) : ''}
       </div>

@@ -18,7 +18,7 @@ export const BASE_CSS = `
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     flex: 1; min-width: 0;
   }
-  .header .actions { display: flex; gap: 4px; align-items: center; flex: none; }
+  .header .actions { display: flex; gap: 4px; align-items: center; flex: none; margin-left: auto; }
   .header-badge {
     flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
     padding: 1px 5px; border-radius: 4px;

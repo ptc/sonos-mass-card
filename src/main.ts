@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.5.1';
+const CARD_VERSION = '1.6.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -140,7 +140,7 @@ class SonosMassCard extends HTMLElement {
     const groupModel = this._group.open && this._selectedEntity ? this._groupModel() : null;
 
     const key = computeRenderKey({
-      title: this._config.title ?? 'Musik',
+      title: this._config.show_title === false ? '' : (this._config.title ?? 'Musik'),
       selected: this._selectedEntity,
       players: this._players.map((p) => [p.entity_id, p.name, p.state, p.platform, p.groupMembers.join(',')]),
       entity: entityKeyData(entity),
@@ -190,7 +190,7 @@ class SonosMassCard extends HTMLElement {
     const focus = this._captureFocus();
     // Sicherheitsnetz: eigene synchrone DOM-Änderungen dürfen die Page-Scrollposition nicht verändern
     const pageScrollY = window.scrollY;
-    const title = this._config.title ?? 'Musik';
+    const title = this._config.show_title === false ? '' : (this._config.title ?? 'Musik');
     const entity = this._selectedState;
     const art = artworkUrl(entity);
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));

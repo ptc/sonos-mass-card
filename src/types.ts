@@ -36,4 +36,6 @@ export interface SonosMassCardConfig {
   browse_folders?: boolean;
   /** Use a header dropdown for player selection instead of the chips row. Default: false */
   player_dropdown?: boolean;
+  /** Show the title in the header. Default: true */
+  show_title?: boolean;
 }
