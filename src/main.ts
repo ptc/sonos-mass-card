@@ -13,7 +13,7 @@ import {
 } from './groups.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '0.6.0';
+const CARD_VERSION = '0.7.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -67,6 +67,15 @@ class SonosMassCard extends HTMLElement {
 
   getCardSize(): number {
     return 5;
+  }
+
+  static async getConfigElement(): Promise<HTMLElement> {
+    await import('./editor.ts');
+    return document.createElement('sonos-mass-card-editor');
+  }
+
+  static getStubConfig(): SonosMassCardConfig {
+    return { type: 'custom:sonos-mass-card', title: 'Musik' };
   }
 
   private get _selected(): PlayerInfo | undefined {
