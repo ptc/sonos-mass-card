@@ -1,4 +1,4 @@
-import type { Hass } from './types';
+import type { Hass } from './types.ts';
 
 /** Standard browse_media result item (media_player/browse_media WebSocket API). */
 export interface BrowseItem {

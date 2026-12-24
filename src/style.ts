@@ -166,4 +166,44 @@ export const BASE_CSS = `
     animation: smc-spin 0.8s linear infinite;
   }
   @keyframes smc-spin { to { transform: rotate(360deg); } }
+
+  /* Group panel */
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .group-body { flex: 1; overflow-y: auto; max-height: 380px; }
+  .group-section { padding: 2px 14px 6px; }
+  .group-section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--secondary-text-color); margin: 12px 0 4px;
+  }
+  .group-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 8px; border-radius: 10px; cursor: pointer;
+  }
+  .group-row:hover { background: var(--secondary-background-color); }
+  .group-name {
+    flex: 1; min-width: 0; font-size: 14px; color: var(--primary-text-color);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .group-check { accent-color: var(--primary-color); width: 16px; height: 16px; pointer-events: none; }
+  .group-leader-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 8px 8px; font-size: 13px; color: var(--secondary-text-color);
+  }
+  .group-leader-row select {
+    flex: 1; font: inherit; color: var(--primary-text-color);
+    background: var(--secondary-background-color);
+    border: none; border-radius: 8px; padding: 6px 8px;
+  }
+  .group-actions { display: flex; gap: 8px; padding: 8px 14px 14px; }
+  .btn {
+    padding: 9px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    background: var(--primary-color); color: var(--text-primary-color, #fff);
+  }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn.secondary { background: var(--secondary-background-color); color: var(--primary-text-color); }
+  .group-error {
+    margin: 4px 14px 8px; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+    background: color-mix(in srgb, var(--error-color, #e53935) 14%, transparent);
+    color: var(--error-color, #e53935);
+  }
 `;

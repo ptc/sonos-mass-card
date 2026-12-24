@@ -1,23 +1,25 @@
-import type { HassEntity } from './types';
-import { platformBadge, stateColor, type PlayerInfo } from './ha';
+import type { HassEntity } from './types.ts';
+import { platformBadge, stateColor, type PlayerInfo } from './ha.ts';
 import {
   FEATURES, supports, currentPosition, mediaDuration, formatTime, artworkUrl,
-} from './media';
-import type { BrowseItem, BrowserState } from './browse';
-import { ICONS } from './icons';
+} from './media.ts';
+import type { BrowseItem, BrowserState } from './browse.ts';
+import { ICONS } from './icons.ts';
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
 
-export function renderHeader(title: string, entity?: HassEntity): string {
+export function renderHeader(title: string, entity?: HassEntity, showGroup = false): string {
   const powerSupported = supports(entity, FEATURES.TURN_ON) || supports(entity, FEATURES.TURN_OFF);
   const isOff = entity?.state === 'off';
   return `
     <div class="header">
       <div class="title">${escapeHtml(title)}</div>
       <div class="actions">
+        ${showGroup ? `
+          <button class="icon-btn" data-action="group" title="Lautsprecher-Gruppen">${ICONS.group}</button>` : ''}
         ${supports(entity, FEATURES.BROWSE_MEDIA) ? `
           <button class="icon-btn" data-action="browse" title="Quellen durchsuchen">${ICONS.playlist}</button>` : ''}
         ${powerSupported ? `
@@ -184,5 +186,92 @@ export function renderBrowser(b: BrowserState): string {
       </div>
       <div class="crumbs" data-scroll="crumbs">${crumbs}</div>
       <div class="browse-list" data-scroll="browse-list">${list}</div>
+    </div>`;
+}
+
+/* ---------------------------- Group panel ---------------------------- */
+
+export interface GroupPanelRow {
+  entityId: string;
+  name: string;
+  state: string;
+}
+
+export interface GroupPanelModel {
+  busy: boolean;
+  error?: string;
+  currentGroup: GroupPanelRow[];
+  candidates: (GroupPanelRow & { checked: boolean })[];
+  leaders: GroupPanelRow[];
+  leader: string;
+  canJoin: boolean;
+  canUnjoin: boolean;
+}
+
+/** Grouping overlay: show current group, unjoin members, join other players. */
+export function renderGroupPanel(m: GroupPanelModel): string {
+  const dot = (state: string) => `<span class="dot" style="background: ${stateColor(state)}"></span>`;
+
+  const groupSection = m.currentGroup.length > 0 ? `
+    <div class="group-section">
+      <div class="group-section-title">Aktuelle Gruppe</div>
+      ${m.currentGroup.map((row) => `
+        <div class="group-row">
+          ${dot(row.state)}
+          <span class="group-name">${escapeHtml(row.name)}</span>
+          ${m.canUnjoin && !m.busy ? `
+            <button class="icon-btn" data-action="group-unjoin" data-entity="${escapeHtml(row.entityId)}"
+                    title="Aus Gruppe lösen">${ICONS.close}</button>` : ''}
+        </div>`).join('')}
+    </div>` : '';
+
+  const candidateSection = m.canJoin && m.candidates.length > 0 ? `
+    <div class="group-section">
+      <div class="group-section-title">Player hinzufügen</div>
+      <div class="group-leader-row">
+        <span>Leader:</span>
+        ${m.leaders.length > 1 ? `
+          <select data-action="group-leader">
+            ${m.leaders.map((l) => `
+              <option value="${escapeHtml(l.entityId)}" ${l.entityId === m.leader ? 'selected' : ''}>
+                ${escapeHtml(l.name)}
+              </option>`).join('')}
+          </select>`
+        : `<b>${escapeHtml(m.leaders[0]?.name ?? '')}</b>`}
+      </div>
+      ${m.candidates.map((c) => `
+        <div class="group-row" data-action="group-toggle" data-entity="${escapeHtml(c.entityId)}">
+          <input type="checkbox" class="group-check" ${c.checked ? 'checked' : ''} tabindex="-1" />
+          ${dot(c.state)}
+          <span class="group-name">${escapeHtml(c.name)}</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  const checkedCount = m.candidates.filter((c) => c.checked).length;
+
+  return `
+    <div class="browser">
+      <div class="browser-header">
+        <div class="browser-title">Lautsprecher-Gruppen</div>
+        ${m.busy ? '<span class="spinner"></span>' : ''}
+        <button class="icon-btn" data-action="group-close" title="Schließen">${ICONS.close}</button>
+      </div>
+      ${m.error ? `<div class="group-error">${escapeHtml(m.error)}</div>` : ''}
+      <div class="group-body" data-scroll="group-body">
+        ${groupSection}
+        ${candidateSection}
+        ${m.currentGroup.length === 0 && m.candidates.length === 0
+          ? '<div class="browse-loading muted">Keine anderen Player gefunden.</div>' : ''}
+      </div>
+      <div class="group-actions">
+        ${m.canJoin && m.candidates.length > 0 ? `
+          <button class="btn" data-action="group-join" ${checkedCount === 0 || m.busy ? 'disabled' : ''}>
+            ${checkedCount > 0 ? `Hinzufügen (${checkedCount})` : 'Hinzufügen'}
+          </button>` : ''}
+        ${m.canUnjoin && m.currentGroup.length > 0 ? `
+          <button class="btn secondary" data-action="group-unjoin-all" ${m.busy ? 'disabled' : ''}>
+            Gruppe auflösen
+          </button>` : ''}
+      </div>
     </div>`;
 }

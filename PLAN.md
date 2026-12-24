@@ -16,7 +16,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 | Geräte-Zuordnung (Extras) | Entity-Registry `device_id` + `config/device_registry/list` |
 | Quellen-Browser | `hass.callWS({type: "media_player/browse_media", entity_id})` |
 | Wiedergabe | `media_player.play_media` mit `media_content_id`/`media_content_type` aus dem Browser |
-| Gruppierung | `media_player.join` / `media_player.unjoin` (Fallback `sonos.join`/`sonos.unjoin`), Erkennung über `hass.services` |
+| Gruppierung | `media_player.join` (Target = Leader, Daten `group_members`) / `media_player.unjoin` (Target = Player) – von Sonos und Music Assistant implementiert; Erkennung über `hass.services` + `GROUPING`-Feature |
 | Gruppen-Status | Standard-Attribut `group_members` |
 | Kontext-Extras | Switches/Numbers/Selects am selben `device_id` (z. B. Night Sound, Surround, Speech Enhancement, Loudness, Sub, Bass/Treble) |
 | Service-Calls | `hass.callService(...)` |
@@ -27,7 +27,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 - [x] **2. Device-Discovery & Lautsprecher-Auswahl** – media_player über `hass.states` finden, Integration über Entity-Registry zuordnen (Badge Sonos/MA), aktive Player-Auswahl, Config-Filter (entities/exclude/platforms)
 - [x] **3. Now Playing & Standard-Steuerung** – Album Art (mit Blur-Backdrop), Titel/Interpret/Album, Play/Pause/Stop, Prev/Next, Volume-Slider + Mute, Shuffle/Repeat, Seekbar mit Positions-Interpolation
 - [x] **4. Quellen-Browser** – `media_player/browse_media` mit Breadcrumb-Navigation, Thumbnails, Klick spielt Medium über `media_player.play_media`
-- [ ] **5. Gruppierung** – Gruppenmitglieder anzeigen (`group_members`), Player multi-selektieren und joinen, Unjoin einzelner Player/ganzer Gruppe, Service-Erkennung über `hass.services`
+- [x] **5. Gruppierung** – Gruppenmitglieder anzeigen (`group_members`), Player multi-selektieren und joinen, Unjoin einzelner Player/ganzer Gruppe, Service-Erkennung über `hass.services`
 - [ ] **6. Kontextsensitive Geräte-Extras** – Switches/Numbers/Selects desselben Geräts automatisch anzeigen (Night Mode, Surround an/aus, Speech Enhancement, Loudness, Subwoofer, Bass/Treble, ...), nur wenn vorhanden
 - [ ] **7. Visueller Config-Editor** – `getConfigElement()` für Lovelace-UI-Konfiguration
 - [ ] **8. Doku & Release** – README (Installation, YAML-Konfig, Screenshots), `hacs.json`, finaler Build

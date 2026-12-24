@@ -1,4 +1,4 @@
-import type { Hass, HassEntity, SonosMassCardConfig } from './types';
+import type { Hass, HassEntity, SonosMassCardConfig } from './types.ts';
 
 export interface EntityRegistryEntry {
   entity_id: string;

@@ -1,4 +1,4 @@
-import type { HassEntity } from './types';
+import type { HassEntity } from './types.ts';
 
 /** Standard media_player supported_features bitmask (Home Assistant constants). */
 export const FEATURES = {

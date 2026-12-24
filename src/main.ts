@@ -1,12 +1,18 @@
-import type { Hass, HassEntity, SonosMassCardConfig } from './types';
-import { discoverPlayers, loadRegistry, type PlayerInfo, type Registry } from './ha';
-import { BASE_CSS } from './style';
-import { currentPosition, formatTime, nextRepeatMode } from './media';
-import { escapeHtml, renderBrowser, renderHeader, renderNowPlaying, renderPlayers } from './views';
-import { fetchBrowse, initialBrowserState, type BrowseItem, type BrowsePathEntry, type BrowserState } from './browse';
+import type { Hass, HassEntity, SonosMassCardConfig } from './types.ts';
+import { discoverPlayers, loadRegistry, type PlayerInfo, type Registry } from './ha.ts';
+import { BASE_CSS } from './style.ts';
+import { currentPosition, formatTime, nextRepeatMode } from './media.ts';
+import {
+  escapeHtml, renderBrowser, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
+  type GroupPanelModel,
+} from './views.ts';
+import { fetchBrowse, initialBrowserState, type BrowseItem, type BrowsePathEntry, type BrowserState } from './browse.ts';
+import {
+  canJoin, canUnjoin, computeGroups, groupMemberLists, groupOf, joinPlayers, unjoinPlayer,
+} from './groups.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '0.4.0';
+const CARD_VERSION = '0.5.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -20,13 +26,21 @@ class SonosMassCard extends HTMLElement {
   private _tickTimer?: number;
   private _scrollPositions = new Map<string, { left: number; top: number }>();
   private _browser: BrowserState = initialBrowserState();
+  private _groups: Map<string, string[]> = new Map();
+  private _group = {
+    open: false,
+    busy: false,
+    error: undefined as string | undefined,
+    checked: new Set<string>(),
+    leader: undefined as string | undefined,
+  };
 
   constructor() {
     super();
     this._root = this.attachShadow({ mode: 'open' });
     this._root.addEventListener('click', (e) => void this._onClick(e));
     this._root.addEventListener('input', (e) => this._onSliderInput(e));
-    this._root.addEventListener('change', (e) => void this._onSliderChange(e));
+    this._root.addEventListener('change', (e) => void this._onChange(e));
   }
 
   connectedCallback(): void {
@@ -67,6 +81,7 @@ class SonosMassCard extends HTMLElement {
     try {
       this._registry = await loadRegistry(this._hass);
       this._players = discoverPlayers(this._hass, this._config, this._registry);
+      this._groups = computeGroups(groupMemberLists(this._hass.states));
       if (!this._selectedEntity || !this._players.some((p) => p.entity_id === this._selectedEntity)) {
         this._selectedEntity = this._players[0]?.entity_id;
       }
@@ -96,19 +111,56 @@ class SonosMassCard extends HTMLElement {
     const title = this._config.title ?? 'Musik';
     const entity = this._selectedState;
     const art = entity?.attributes?.entity_picture as string | undefined;
+    const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
 
     this._root.innerHTML = `
       <style>${BASE_CSS}</style>
       <ha-card>
         ${art ? `<div class="backdrop" style="background-image: url('${escapeHtml(art)}')"></div>` : ''}
         <div class="card-content">
-          ${renderHeader(title, entity)}
+          ${renderHeader(title, entity, showGroup)}
           ${renderPlayers(this._players, this._selectedEntity)}
           ${renderNowPlaying(entity)}
         </div>
         ${this._browser.open ? renderBrowser(this._browser) : ''}
+        ${this._group.open ? renderGroupPanel(this._groupModel()) : ''}
       </ha-card>`;
     this._restoreScroll();
+  }
+
+  private _groupModel(): GroupPanelModel {
+    const hass = this._hass!;
+    const selected = this._selectedEntity!;
+    const entity = this._selectedState;
+    const nameOf = (id: string): string => hass.states[id]?.attributes?.friendly_name ?? id;
+    const stateOf = (id: string): string => hass.states[id]?.state ?? 'unknown';
+
+    const group = groupOf(this._groups, selected) ?? [];
+    const inGroup = new Set(group);
+    const currentGroup = group.map((id) => ({ entityId: id, name: nameOf(id), state: stateOf(id) }));
+    const candidates = this._players
+      .filter((p) => p.entity_id !== selected && !inGroup.has(p.entity_id))
+      .map((p) => ({
+        entityId: p.entity_id, name: p.name, state: p.state,
+        checked: this._group.checked.has(p.entity_id),
+      }));
+    const leaders = group.length > 1
+      ? currentGroup
+      : [{ entityId: selected, name: nameOf(selected), state: stateOf(selected) }];
+    const leader = this._group.leader && leaders.some((l) => l.entityId === this._group.leader)
+      ? this._group.leader
+      : selected;
+
+    return {
+      busy: this._group.busy,
+      error: this._group.error,
+      currentGroup,
+      candidates,
+      leaders,
+      leader,
+      canJoin: canJoin(hass, entity),
+      canUnjoin: canUnjoin(hass, entity),
+    };
   }
 
   /** Once per second: advance the seekbar/position label without a full re-render. */
@@ -140,6 +192,7 @@ class SonosMassCard extends HTMLElement {
     if (action === 'select-player') {
       this._selectedEntity = target.dataset.entity;
       this._browser = initialBrowserState();
+      this._group.open = false;
       this._render();
       return;
     }
@@ -165,6 +218,7 @@ class SonosMassCard extends HTMLElement {
         await this._call('media_player', entity.state === 'off' ? 'turn_on' : 'turn_off');
         break;
       case 'browse':
+        this._group.open = false;
         this._browser = { ...initialBrowserState(), open: true, loading: true };
         this._render();
         await this._browseFetch();
@@ -191,7 +245,81 @@ class SonosMassCard extends HTMLElement {
         if (item) await this._browsePlay(item);
         break;
       }
+      case 'group':
+        this._browser = initialBrowserState();
+        this._group = { open: true, busy: false, error: undefined, checked: new Set(), leader: undefined };
+        this._render();
+        break;
+      case 'group-close':
+        this._group.open = false;
+        this._render();
+        break;
+      case 'group-toggle': {
+        const id = target.dataset.entity!;
+        if (this._group.checked.has(id)) this._group.checked.delete(id);
+        else this._group.checked.add(id);
+        this._render();
+        break;
+      }
+      case 'group-join':
+        await this._groupJoin();
+        break;
+      case 'group-unjoin':
+        await this._groupUnjoin(target.dataset.entity!);
+        break;
+      case 'group-unjoin-all':
+        await this._groupUnjoinAll();
+        break;
     }
+  }
+
+  private async _groupJoin(): Promise<void> {
+    if (!this._hass) return;
+    const model = this._groupModel();
+    const members = [...this._group.checked];
+    if (members.length === 0) return;
+    this._group.busy = true;
+    this._group.error = undefined;
+    this._render();
+    try {
+      await joinPlayers(this._hass, model.leader, members);
+      this._group.checked.clear();
+    } catch (err) {
+      this._group.error = err instanceof Error ? err.message : String(err);
+    }
+    this._group.busy = false;
+    this._render();
+  }
+
+  private async _groupUnjoin(entityId: string): Promise<void> {
+    if (!this._hass) return;
+    this._group.busy = true;
+    this._group.error = undefined;
+    this._render();
+    try {
+      await unjoinPlayer(this._hass, entityId);
+      this._group.checked.delete(entityId);
+    } catch (err) {
+      this._group.error = err instanceof Error ? err.message : String(err);
+    }
+    this._group.busy = false;
+    this._render();
+  }
+
+  private async _groupUnjoinAll(): Promise<void> {
+    if (!this._hass) return;
+    const members = this._groupModel().currentGroup.map((r) => r.entityId);
+    this._group.busy = true;
+    this._group.error = undefined;
+    this._render();
+    // Parallel calls: the Sonos integration coalesces them into one optimized unjoin.
+    const results = await Promise.allSettled(members.map((id) => unjoinPlayer(this._hass!, id)));
+    const failed = results.find((r) => r.status === 'rejected');
+    if (failed) {
+      this._group.error = failed.status === 'rejected' ? String(failed.reason) : 'Unjoin fehlgeschlagen';
+    }
+    this._group.busy = false;
+    this._render();
   }
 
   /** Fetch the current browser level (root when `entry` is undefined). */
@@ -255,9 +383,14 @@ class SonosMassCard extends HTMLElement {
     }
   }
 
-  private async _onSliderChange(event: Event): Promise<void> {
-    const target = event.target as HTMLInputElement;
+  private async _onChange(event: Event): Promise<void> {
+    const target = event.target as HTMLInputElement | HTMLSelectElement;
     const action = target.dataset?.action;
+    if (action === 'group-leader') {
+      this._group.leader = target.value;
+      this._render();
+      return;
+    }
     if (action !== 'seek' && action !== 'volume') return;
     this._interacting = false;
     if (action === 'seek') {
