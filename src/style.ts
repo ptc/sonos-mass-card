@@ -64,4 +64,58 @@ export const BASE_CSS = `
 
   .muted { color: var(--secondary-text-color); font-size: 13px; }
   .empty { padding: 18px 4px; text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+
+  /* Now playing */
+  ha-card { position: relative; }
+  .backdrop {
+    position: absolute; inset: -40px; z-index: 0; pointer-events: none;
+    background-size: cover; background-position: center;
+    filter: blur(46px) saturate(1.3);
+    opacity: var(--smc-backdrop-opacity, 0.32);
+  }
+  .card-content { position: relative; z-index: 1; }
+  .np-main { display: flex; gap: 14px; align-items: center; margin: 2px 0 12px; }
+  .artwork {
+    width: 84px; height: 84px; flex: none;
+    border-radius: 12px; object-fit: cover;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    background: var(--secondary-background-color);
+  }
+  .artwork-placeholder {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--disabled-text-color);
+  }
+  .artwork-placeholder svg { width: 36px; height: 36px; fill: currentColor; }
+  .np-meta { min-width: 0; flex: 1; }
+  .np-title {
+    font-size: 16px; font-weight: 600; color: var(--primary-text-color);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .np-artist {
+    font-size: 14px; color: var(--secondary-text-color);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .np-album, .np-source {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px;
+  }
+
+  .seek-row, .volume-row {
+    display: flex; align-items: center; gap: 10px; margin: 6px 0;
+  }
+  .seek-row input[type="range"], .volume-row input[type="range"] {
+    flex: 1; accent-color: var(--primary-color); height: 4px; cursor: pointer;
+  }
+  .time { font-size: 12px; color: var(--secondary-text-color); min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  .controls {
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 340px; margin: 10px auto 6px;
+  }
+  .play-btn {
+    width: 54px; height: 54px;
+    background: var(--primary-color); color: var(--text-primary-color, #fff);
+  }
+  .play-btn:hover { background: var(--primary-color); filter: brightness(1.1); color: var(--text-primary-color, #fff); }
+  .play-btn svg { width: 28px; height: 28px; }
+  .play-btn:disabled { background: var(--disabled-text-color); }
 `;

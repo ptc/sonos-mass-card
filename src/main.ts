@@ -1,10 +1,11 @@
-import type { Hass, SonosMassCardConfig } from './types';
-import { discoverPlayers, loadRegistry, platformBadge, stateColor, type PlayerInfo, type Registry } from './ha';
+import type { Hass, HassEntity, SonosMassCardConfig } from './types';
+import { discoverPlayers, loadRegistry, type PlayerInfo, type Registry } from './ha';
 import { BASE_CSS } from './style';
-import { ICONS } from './icons';
+import { currentPosition, formatTime, nextRepeatMode } from './media';
+import { escapeHtml, renderHeader, renderNowPlaying, renderPlayers } from './views';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '0.2.0';
+const CARD_VERSION = '0.3.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -14,15 +15,29 @@ class SonosMassCard extends HTMLElement {
   private _players: PlayerInfo[] = [];
   private _selectedEntity?: string;
   private _loading = false;
+  private _interacting = false;
+  private _tickTimer?: number;
+  private _scrollPositions = new Map<string, number>();
 
   constructor() {
     super();
     this._root = this.attachShadow({ mode: 'open' });
+    this._root.addEventListener('click', (e) => void this._onClick(e));
+    this._root.addEventListener('input', (e) => this._onSliderInput(e));
+    this._root.addEventListener('change', (e) => void this._onSliderChange(e));
+  }
+
+  connectedCallback(): void {
+    this._tickTimer = window.setInterval(() => this._tick(), 1000);
+  }
+
+  disconnectedCallback(): void {
+    if (this._tickTimer !== undefined) window.clearInterval(this._tickTimer);
   }
 
   set hass(hass: Hass) {
     this._hass = hass;
-    void this._update();
+    if (!this._interacting) void this._update();
   }
 
   setConfig(config: SonosMassCardConfig): void {
@@ -33,7 +48,15 @@ class SonosMassCard extends HTMLElement {
   }
 
   getCardSize(): number {
-    return 4;
+    return 5;
+  }
+
+  private get _selected(): PlayerInfo | undefined {
+    return this._players.find((p) => p.entity_id === this._selectedEntity);
+  }
+
+  private get _selectedState(): HassEntity | undefined {
+    return this._selectedEntity ? this._hass?.states[this._selectedEntity] : undefined;
   }
 
   private async _update(): Promise<void> {
@@ -51,59 +74,119 @@ class SonosMassCard extends HTMLElement {
     this._render();
   }
 
-  private get _selected(): PlayerInfo | undefined {
-    return this._players.find((p) => p.entity_id === this._selectedEntity);
+  /** Remember scroll positions of scrollable sections across re-renders. */
+  private _saveScroll(): void {
+    this._root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => {
+      this._scrollPositions.set(el.dataset.scroll ?? '', el.scrollLeft);
+    });
+  }
+
+  private _restoreScroll(): void {
+    this._root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => {
+      const pos = this._scrollPositions.get(el.dataset.scroll ?? '');
+      if (pos) el.scrollLeft = pos;
+    });
   }
 
   private _render(): void {
     if (!this._config || !this._hass) return;
+    this._saveScroll();
     const title = this._config.title ?? 'Musik';
-    const chips = this._players.map((p) => this._renderChip(p)).join('');
-    const selected = this._selected;
+    const entity = this._selectedState;
+    const art = entity?.attributes?.entity_picture as string | undefined;
 
     this._root.innerHTML = `
       <style>${BASE_CSS}</style>
       <ha-card>
-        <div class="header">
-          <div class="title">${this._escape(title)}</div>
+        ${art ? `<div class="backdrop" style="background-image: url('${escapeHtml(art)}')"></div>` : ''}
+        <div class="card-content">
+          ${renderHeader(title, entity)}
+          ${renderPlayers(this._players, this._selectedEntity)}
+          ${renderNowPlaying(entity)}
         </div>
-        ${this._players.length > 0
-          ? `<div class="players">${chips}</div>`
-          : `<div class="empty">Keine Media-Player gefunden.<br><span class="muted">Prüfe die Filter in der Karten-Konfiguration.</span></div>`}
-        ${selected ? `
-          <div class="muted" style="padding: 4px 2px;">
-            Ausgewählt: <b>${this._escape(selected.name)}</b>
-            (${this._escape(selected.entity_id)}) · Status: ${this._escape(selected.state)}
-            ${selected.model ? ` · ${this._escape(selected.model)}` : ''}
-          </div>` : ''}
-      </ha-card>
-    `;
-
-    this._root.querySelectorAll<HTMLElement>('.player-chip').forEach((el) => {
-      el.addEventListener('click', () => {
-        this._selectedEntity = el.dataset.entity;
-        this._render();
-      });
-    });
+      </ha-card>`;
+    this._restoreScroll();
   }
 
-  private _renderChip(p: PlayerInfo): string {
-    const selected = p.entity_id === this._selectedEntity;
-    const badge = platformBadge(p.platform);
-    const badgeClass = p.platform === 'music_assistant' ? 'ma' : p.platform === 'sonos' ? '' : 'other';
-    const grouped = p.groupMembers.length > 1;
-    return `
-      <button class="player-chip ${selected ? 'selected' : ''}" data-entity="${p.entity_id}" title="${this._escape(p.entity_id)}">
-        <span class="dot" style="background: ${stateColor(p.state)}"></span>
-        <span>${this._escape(p.name)}</span>
-        ${grouped ? `<span class="group-icon">${ICONS.group}</span>` : ''}
-        ${badge ? `<span class="badge ${badgeClass}">${this._escape(badge)}</span>` : ''}
-      </button>`;
+  /** Once per second: advance the seekbar/position label without a full re-render. */
+  private _tick(): void {
+    const entity = this._selectedState;
+    if (!entity || entity.state !== 'playing' || this._interacting) return;
+    const pos = currentPosition(entity);
+    const posLabel = this._root.getElementById('smc-pos');
+    if (posLabel) posLabel.textContent = formatTime(pos);
+    const seek = this._root.getElementById('smc-seek') as HTMLInputElement | null;
+    if (seek && this._root.activeElement !== seek) seek.value = String(Math.round(pos));
   }
 
-  private _escape(value: string): string {
-    return value.replace(/[&<>"']/g, (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
+  private async _call(domain: string, service: string, data: Record<string, any> = {}): Promise<void> {
+    if (!this._hass || !this._selectedEntity) return;
+    try {
+      await this._hass.callService(domain, service, data, { entity_id: this._selectedEntity });
+    } catch (err) {
+      console.error(`sonos-mass-card: ${domain}.${service} failed`, err);
+    }
+  }
+
+  private async _onClick(event: Event): Promise<void> {
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
+    if (!target || target.hasAttribute('disabled')) return;
+    const action = target.dataset.action;
+    const entity = this._selectedState;
+
+    if (action === 'select-player') {
+      this._selectedEntity = target.dataset.entity;
+      this._render();
+      return;
+    }
+    if (!entity) return;
+
+    switch (action) {
+      case 'play-pause':
+        await this._call('media_player', entity.state === 'playing' ? 'media_pause' : 'media_play');
+        break;
+      case 'next': await this._call('media_player', 'media_next_track'); break;
+      case 'previous': await this._call('media_player', 'media_previous_track'); break;
+      case 'stop': await this._call('media_player', 'media_stop'); break;
+      case 'mute':
+        await this._call('media_player', 'volume_mute', { is_volume_muted: entity.attributes.is_volume_muted !== true });
+        break;
+      case 'shuffle':
+        await this._call('media_player', 'shuffle_set', { shuffle: entity.attributes.shuffle !== true });
+        break;
+      case 'repeat':
+        await this._call('media_player', 'repeat_set', { repeat: nextRepeatMode(entity.attributes.repeat) });
+        break;
+      case 'power':
+        await this._call('media_player', entity.state === 'off' ? 'turn_on' : 'turn_off');
+        break;
+    }
+  }
+
+  private _onSliderInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const action = target.dataset?.action;
+    if (action !== 'seek' && action !== 'volume') return;
+    this._interacting = true;
+    if (action === 'seek') {
+      const label = this._root.getElementById('smc-pos');
+      if (label) label.textContent = formatTime(Number(target.value));
+    } else {
+      const label = this._root.getElementById('smc-vol-label');
+      if (label) label.textContent = `${target.value}%`;
+    }
+  }
+
+  private async _onSliderChange(event: Event): Promise<void> {
+    const target = event.target as HTMLInputElement;
+    const action = target.dataset?.action;
+    if (action !== 'seek' && action !== 'volume') return;
+    this._interacting = false;
+    if (action === 'seek') {
+      await this._call('media_player', 'media_seek', { seek_position: Number(target.value) });
+    } else {
+      await this._call('media_player', 'volume_set', { volume_level: Number(target.value) / 100 });
+    }
   }
 }
 
