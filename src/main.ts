@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.1.1';
+const CARD_VERSION = '1.2.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -70,6 +70,7 @@ class SonosMassCard extends HTMLElement {
     this._config = config;
     this._selectedEntity = undefined;
     this._lastKey = '';
+    this.classList.toggle('compact', config.compact === true);
     void this._update();
   }
 
@@ -201,7 +202,7 @@ class SonosMassCard extends HTMLElement {
 
     this._setSection('smc-header', renderHeader(title, entity, showGroup, extras.length > 0));
     this._setSection('smc-players', renderPlayers(this._players, this._selectedEntity));
-    this._setSection('smc-np', renderNowPlaying(entity));
+    this._setSection('smc-np', renderNowPlaying(entity, this._config.compact === true));
     this._setSection('smc-panel',
       this._browser.open ? renderBrowser(this._browser)
       : this._group.open ? renderGroupPanel(this._groupModel())

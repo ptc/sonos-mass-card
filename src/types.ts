@@ -30,4 +30,6 @@ export interface SonosMassCardConfig {
   hide_unavailable?: boolean;
   /** Display name overrides: entity_id -> label. */
   names?: Record<string, string>;
+  /** Compact layout with roughly half the height. Default: false */
+  compact?: boolean;
 }

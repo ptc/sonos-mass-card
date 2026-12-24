@@ -7,6 +7,7 @@ export interface EditorFields {
   hideUnavailable: boolean;
   entitiesText: string;
   excludeText: string;
+  compact: boolean;
 }
 
 /** Parse a comma-separated list; returns undefined for empty input. */
@@ -27,6 +28,7 @@ export function buildConfig(fields: EditorFields): SonosMassCardConfig {
     if (list) config.platforms = list;
   }
   if (!fields.hideUnavailable) config.hide_unavailable = false;
+  if (fields.compact) config.compact = true;
   const entities = parseList(fields.entitiesText);
   if (entities) config.entities = entities;
   const exclude = parseList(fields.excludeText);
@@ -47,5 +49,6 @@ export function fieldsFromConfig(config: SonosMassCardConfig): EditorFields {
     hideUnavailable: config.hide_unavailable !== false,
     entitiesText: (config.entities ?? []).join(', '),
     excludeText: (config.exclude ?? []).join(', '),
+    compact: config.compact === true,
   };
 }

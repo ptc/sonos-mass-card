@@ -18,6 +18,9 @@ per CSS-Variablen an jedes Home-Assistant-Theme anpasst.
   automatisch als Schalter/Regler/Auswahl: Nachtmodus, Surround an/aus, Sprachverbesserung, Loudness,
   Subwoofer, Crossfade, Bass/Höhen/Balance, Audio-Verzögerung … (nur wenn das Gerät es unterstützt)
 - **Visueller Config-Editor** – Konfiguration direkt in der Lovelace-Karten-UI
+- **Kompakt-Modus** – `compact: true` halbiert die Kartenhöhe (im Test: 171 px statt 337 px):
+  Cover und Transport-Steuerung in einer Zeile, schlanke Seekbar, Lautstärke + Shuffle/Repeat
+  in einer zweiten Zeile. Normal- und Kompakt-Karten können parallel im selben Dashboard liegen.
 
 ## Installation
 
@@ -55,6 +58,7 @@ platforms:                       # optional: nur diese Integrationen anzeigen
   - sonos
   - music_assistant              # Standard, wenn nicht gesetzt; [] = alle Plattformen
 hide_unavailable: true           # optional, Standard: true
+compact: true                    # optional: Kompakt-Modus (ca. halbe Höhe, Standard: false)
 names:                           # optional: Anzeige-Namen überschreiben
   media_player.schlafzimmer_schlafzimmer_sonos_lampe_schlafzimmer: Schlafzimmer
 ```

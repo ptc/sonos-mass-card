@@ -31,6 +31,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 - [x] **6. Kontextsensitive Geräte-Extras** – Switches/Numbers/Selects desselben Geräts automatisch anzeigen (Night Mode, Surround an/aus, Speech Enhancement, Loudness, Subwoofer, Bass/Treble, ...), nur wenn vorhanden
 - [x] **7. Visueller Config-Editor** – `getConfigElement()` für Lovelace-UI-Konfiguration
 - [x] **8. Doku & Release** – README (Installation, YAML-Konfig, Screenshots), `hacs.json`, finaler Build
+- [x] **9. Kompakt-Modus** – `compact: true` konfigurierbar (YAML + Editor-Checkbox): ca. halbe Höhe (171 px statt 337 px, gemessen per E2E), Transport neben dem Cover, schlanke Seekbar ohne Zeitlabels, Volume + Shuffle/Repeat in einer Zeile; Höhe bleibt auch bei Radio konstant
 
 ## Commit-Regel
 

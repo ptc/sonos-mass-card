@@ -12,7 +12,7 @@ test('parseList', () => {
 test('buildConfig: Standardfelder liefern minimale Config', () => {
   const config = buildConfig({
     title: '', platformMode: 'default', platformsText: '',
-    hideUnavailable: true, entitiesText: '', excludeText: '',
+    hideUnavailable: true, entitiesText: '', excludeText: '', compact: false,
   });
   assert.deepEqual(config, { type: 'custom:sonos-mass-card' });
 });
@@ -22,7 +22,7 @@ test('buildConfig: alle Felder', () => {
     title: '  Wohnzimmer  ',
     platformMode: 'custom',
     platformsText: 'sonos, music_assistant',
-    hideUnavailable: false,
+    hideUnavailable: false, compact: true,
     entitiesText: 'media_player.beam, media_player.roam',
     excludeText: 'media_player.tv',
   });
@@ -31,6 +31,7 @@ test('buildConfig: alle Felder', () => {
     title: 'Wohnzimmer',
     platforms: ['sonos', 'music_assistant'],
     hide_unavailable: false,
+    compact: true,
     entities: ['media_player.beam', 'media_player.roam'],
     exclude: ['media_player.tv'],
   });
@@ -39,7 +40,7 @@ test('buildConfig: alle Felder', () => {
 test('buildConfig: platformMode all -> platforms: []', () => {
   const config = buildConfig({
     title: '', platformMode: 'all', platformsText: '',
-    hideUnavailable: true, entitiesText: '', excludeText: '',
+    hideUnavailable: true, entitiesText: '', excludeText: '', compact: false,
   });
   assert.deepEqual(config.platforms, []);
 });
@@ -64,4 +65,11 @@ test('fieldsFromConfig Rundreise', () => {
 test('fieldsFromConfig: platforms [] bedeutet alle', () => {
   const fields = fieldsFromConfig({ type: 'custom:sonos-mass-card', platforms: [] });
   assert.equal(fields.platformMode, 'all');
+});
+
+test('fieldsFromConfig: compact Rundreise', () => {
+  const fields = fieldsFromConfig({ type: 'custom:sonos-mass-card', compact: true });
+  assert.equal(fields.compact, true);
+  assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', compact: true });
+  assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).compact, false);
 });

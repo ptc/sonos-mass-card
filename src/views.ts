@@ -65,7 +65,7 @@ function ctrlBtn(action: string, icon: string, enabled: boolean, opts: { active?
             title="${escapeHtml(opts.title ?? action)}">${icon}</button>`;
 }
 
-export function renderNowPlaying(entity: HassEntity | undefined): string {
+export function renderNowPlaying(entity: HassEntity | undefined, compact = false): string {
   if (!entity) return '';
   const attr = entity.attributes ?? {};
   const state = entity.state;
@@ -93,12 +93,52 @@ export function renderNowPlaying(entity: HassEntity | undefined): string {
   const shuffle: boolean = attr.shuffle === true;
   const repeat: string = typeof attr.repeat === 'string' ? attr.repeat : 'off';
 
+  const artwork = art
+    ? `<img class="artwork" src="${escapeHtml(art)}" alt="Album Art" />`
+    : `<div class="artwork artwork-placeholder">${ICONS.music}</div>`;
+
+  const playPauseBtn = ctrlBtn('play-pause', playing ? ICONS.pause : ICONS.play, canPlayPause, { big: true, title: playing ? 'Pause' : 'Play' });
+  const seekInput = `<input type="range" id="smc-seek" data-action="seek" min="0" max="${Math.max(1, Math.round(duration))}"
+    value="${Math.round(pos)}" step="1" aria-label="Position" ${canSeek ? '' : 'disabled'} />`;
+
+  /* Kompakt-Layout: Transport rechts neben dem Cover, Volume + Shuffle/Repeat in einer Zeile */
+  if (compact) {
+    return `
+      <div class="np np-compact">
+        <div class="np-main">
+          ${artwork}
+          <div class="np-meta">
+            <div class="np-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+            ${artist ? `<div class="np-artist">${escapeHtml(artist)}</div>` : ''}
+          </div>
+          <div class="np-transport">
+            ${ctrlBtn('previous', ICONS.previous, supports(entity, FEATURES.PREVIOUS_TRACK), { title: 'Zurück' })}
+            ${playPauseBtn}
+            ${ctrlBtn('next', ICONS.next, supports(entity, FEATURES.NEXT_TRACK), { title: 'Weiter' })}
+          </div>
+        </div>
+        <div class="seek-row ${canSeek ? '' : 'seek-disabled'}">
+          <span class="time" id="smc-pos">${formatTime(pos)}</span>
+          ${seekInput}
+          <span class="time">${formatTime(duration)}</span>
+        </div>
+        <div class="np-bottom">
+          ${canMute ? ctrlBtn('mute', muted ? ICONS.mute : ICONS.volume, true, { title: muted ? 'Stummschaltung aufheben' : 'Stummschalten' }) : ''}
+          ${canVolume ? `<input type="range" id="smc-vol" data-action="volume" min="0" max="100" step="1"
+                 value="${Math.round(volume * 100)}" aria-label="Lautstärke" />
+          <span class="time" id="smc-vol-label">${Math.round(volume * 100)}%</span>` : ''}
+          <div class="np-end">
+            ${ctrlBtn('shuffle', ICONS.shuffle, supports(entity, FEATURES.SHUFFLE_SET), { active: shuffle, title: 'Zufall' })}
+            ${ctrlBtn('repeat', repeat === 'one' ? ICONS.repeatOne : ICONS.repeat, supports(entity, FEATURES.REPEAT_SET), { active: repeat !== 'off', title: 'Wiederholen: ' + repeat })}
+          </div>
+        </div>
+      </div>`;
+  }
+
   return `
     <div class="np">
       <div class="np-main">
-        ${art
-          ? `<img class="artwork" src="${escapeHtml(art)}" alt="Album Art" />`
-          : `<div class="artwork artwork-placeholder">${ICONS.music}</div>`}
+        ${artwork}
         <div class="np-meta">
           <div class="np-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
           ${artist ? `<div class="np-artist">${escapeHtml(artist)}</div>` : ''}

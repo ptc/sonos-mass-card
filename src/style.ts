@@ -257,4 +257,34 @@ export const BASE_CSS = `
   }
   .toggle.on { background: var(--primary-color); border-color: transparent; }
   .toggle.on .knob { transform: translateX(18px); background: #fff; opacity: 1; }
+
+  /* -------------------- Kompakt-Modus (ca. halbe Höhe) -------------------- */
+  :host(.compact) ha-card { padding: 6px 12px 8px; }
+  :host(.compact) .header { margin-bottom: 2px; }
+  :host(.compact) .header .title { font-size: 14px; }
+  :host(.compact) .header .icon-btn { width: 28px; height: 28px; }
+  :host(.compact) .header .icon-btn svg { width: 16px; height: 16px; }
+  :host(.compact) .players { padding: 0 0 4px; }
+  :host(.compact) .player-chip { padding: 2px 10px; font-size: 12px; border-radius: 12px; gap: 5px; }
+  :host(.compact) .players-nav { width: 22px; height: 22px; }
+  :host(.compact) .np-main { margin: 0 0 2px; gap: 10px; }
+  :host(.compact) .artwork { width: 44px; height: 44px; border-radius: 8px; }
+  :host(.compact) .artwork-placeholder svg { width: 22px; height: 22px; }
+  :host(.compact) .np-title { font-size: 14px; }
+  :host(.compact) .np-artist { font-size: 12px; }
+
+  .np-compact .np-transport { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .np-compact .np-transport .icon-btn { width: 34px; height: 34px; }
+  .np-compact .np-transport .icon-btn svg { width: 19px; height: 19px; }
+  .np-compact .np-transport .play-btn { width: 42px; height: 42px; }
+  .np-compact .np-transport .play-btn svg { width: 22px; height: 22px; }
+  .np-compact .seek-row { margin: 0 0 2px; gap: 6px; }
+  .np-compact .seek-row input[type="range"] { height: 3px; }
+  .np-compact .seek-row .time { display: none; }
+  .np-compact .np-bottom { display: flex; align-items: center; gap: 8px; }
+  .np-compact .np-bottom .icon-btn { width: 26px; height: 26px; }
+  .np-compact .np-bottom .icon-btn svg { width: 16px; height: 16px; }
+  .np-compact .np-bottom input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--primary-color); height: 3px; cursor: pointer; }
+  .np-compact .np-bottom .time { font-size: 10px; min-width: 30px; }
+  .np-compact .np-end { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 `;

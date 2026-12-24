@@ -60,6 +60,9 @@ class SonosMassCardEditor extends HTMLElement {
         <label class="check-row"><input type="checkbox" data-field="hideUnavailable" ${f.hideUnavailable ? 'checked' : ''}/> Nicht verfügbare Player ausblenden</label>
       </div>
       <div class="row">
+        <label class="check-row"><input type="checkbox" data-field="compact" ${f.compact ? 'checked' : ''}/> Kompakt-Modus (ca. halbe Höhe)</label>
+      </div>
+      <div class="row">
         <label for="entities">Entities (optional, kommagetrennt)</label>
         <input id="entities" type="text" data-field="entitiesText" value="${this._escape(f.entitiesText)}" placeholder="media_player.beam, media_player.roam" />
         <span class="hint">Leer = automatische Erkennung aller Media-Player.</span>
@@ -94,6 +97,7 @@ class SonosMassCardEditor extends HTMLElement {
       hideUnavailable: checked('hideUnavailable'),
       entitiesText: value('entitiesText'),
       excludeText: value('excludeText'),
+      compact: checked('compact'),
     });
     this._config = config;
     this.dispatchEvent(new CustomEvent('config-changed', {
