@@ -3,7 +3,7 @@ import { discoverPlayers, loadRegistry, cleanName, type PlayerInfo, type Registr
 import { BASE_CSS } from './style.ts';
 import { currentPosition, formatTime, nextRepeatMode } from './media.ts';
 import {
-  escapeHtml, renderBrowser, renderExtrasPanel, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
+  renderBrowser, renderExtrasPanel, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
   type GroupPanelModel,
 } from './views.ts';
 import { discoverExtras } from './extras.ts';
@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.1.0';
+const CARD_VERSION = '1.1.1';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -41,6 +41,7 @@ class SonosMassCard extends HTMLElement {
   private _lastKey = '';
   private _renderScheduled = false;
   private _currentExtras: ExtraEntity[] = [];
+  private _sectionHtml: Record<string, string> = {};
 
   constructor() {
     super();
@@ -181,30 +182,65 @@ class SonosMassCard extends HTMLElement {
 
   private _renderNow(): void {
     if (!this._config || !this._hass) return;
+    this._ensureSkeleton();
     this._saveScroll();
     const focus = this._captureFocus();
+    // Sicherheitsnetz: eigene synchrone DOM-Änderungen dürfen die Page-Scrollposition nicht verändern
+    const pageScrollY = window.scrollY;
     const title = this._config.title ?? 'Musik';
     const entity = this._selectedState;
     const art = entity?.attributes?.entity_picture as string | undefined;
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
     const extras = this._currentExtras;
 
-    this._root.innerHTML = `
-      <style>${BASE_CSS}</style>
-      <ha-card>
-        ${art ? `<div class="backdrop" style="background-image: url('${escapeHtml(art)}')"></div>` : ''}
-        <div class="card-content">
-          ${renderHeader(title, entity, showGroup, extras.length > 0)}
-          ${renderPlayers(this._players, this._selectedEntity)}
-          ${renderNowPlaying(entity)}
-        </div>
-        ${this._browser.open ? renderBrowser(this._browser) : ''}
-        ${this._group.open ? renderGroupPanel(this._groupModel()) : ''}
-        ${this._extrasOpen ? renderExtrasPanel(extras) : ''}
-      </ha-card>`;
+    const backdrop = this._root.getElementById('smc-backdrop');
+    if (backdrop) {
+      const bg = art ? `url("${art.replace(/["\\]/g, '\\$&')}")` : 'none';
+      if (backdrop.style.backgroundImage !== bg) backdrop.style.backgroundImage = bg;
+    }
+
+    this._setSection('smc-header', renderHeader(title, entity, showGroup, extras.length > 0));
+    this._setSection('smc-players', renderPlayers(this._players, this._selectedEntity));
+    this._setSection('smc-np', renderNowPlaying(entity));
+    this._setSection('smc-panel',
+      this._browser.open ? renderBrowser(this._browser)
+      : this._group.open ? renderGroupPanel(this._groupModel())
+      : this._extrasOpen ? renderExtrasPanel(extras)
+      : '');
+
     this._restoreScroll();
     this._restoreFocus(focus);
     this._updatePlayersNav();
+    if (window.scrollY !== pageScrollY) window.scrollTo(0, pageScrollY);
+  }
+
+  /**
+   * Stabiles Grundgerüst: ha-card & Container werden nur EINMAL erzeugt.
+   * So überleben sie Re-Renders (kein ResizeObserver-/Layout-Churn in HA,
+   * kein Fokus-Verlust auf Containerebene).
+   */
+  private _ensureSkeleton(): void {
+    if (this._root.getElementById('smc-header')) return;
+    this._root.innerHTML = `
+      <style>${BASE_CSS}</style>
+      <ha-card>
+        <div class="backdrop" id="smc-backdrop"></div>
+        <div class="card-content">
+          <div id="smc-header"></div>
+          <div id="smc-players"></div>
+          <div id="smc-np"></div>
+        </div>
+        <div id="smc-panel"></div>
+      </ha-card>`;
+    this._sectionHtml = {};
+  }
+
+  /** Ersetzt den Inhalt einer Sektion nur, wenn sich ihr HTML tatsächlich geändert hat. */
+  private _setSection(id: string, html: string): void {
+    if (this._sectionHtml[id] === html) return;
+    this._sectionHtml[id] = html;
+    const el = this._root.getElementById(id);
+    if (el) el.innerHTML = html;
   }
 
   /** Zeigt die ‹ › Scroll-Buttons nur, wenn die Player-Leiste überläuft. */
