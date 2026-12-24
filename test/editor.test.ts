@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseList, buildConfig, fieldsFromConfig } from '../src/editor-config.ts';
+import { parseList, buildConfig, fieldsFromConfig, configKey } from '../src/editor-config.ts';
 
 test('parseList', () => {
   assert.deepEqual(parseList('a, b ,, c '), ['a', 'b', 'c']);
@@ -90,4 +90,28 @@ test('buildConfig: playerDropdown', () => {
   assert.equal(fields.playerDropdown, true);
   assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', player_dropdown: true });
   assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).playerDropdown, false);
+});
+
+test('buildConfig: Basis-Config (z. B. names) bleibt bei Editor-Änderungen erhalten', () => {
+  const base = { type: 'custom:sonos-mass-card', title: 'Alt', names: { 'media_player.beam': 'Küche' } };
+  const fields = fieldsFromConfig(base);
+  fields.title = 'Neu';
+  const config = buildConfig(fields, base);
+  assert.equal(config.title, 'Neu');
+  assert.deepEqual(config.names, { 'media_player.beam': 'Küche' });
+});
+
+test('buildConfig: Auf Standard zurückgesetzte Felder werden aus der Basis entfernt', () => {
+  const base = { type: 'custom:sonos-mass-card', compact: true, title: 'Alt' };
+  const fields = fieldsFromConfig(base);
+  fields.compact = false;
+  fields.title = '';
+  const config = buildConfig(fields, base);
+  assert.deepEqual(config, { type: 'custom:sonos-mass-card' });
+});
+
+test('configKey: Schlüsselreihenfolge ist egal, Werte nicht', () => {
+  assert.equal(configKey({ a: 1, b: { x: 1, y: 2 } }), configKey({ b: { y: 2, x: 1 }, a: 1 }));
+  assert.notEqual(configKey({ a: 1 }), configKey({ a: 2 }));
+  assert.equal(configKey({ a: [1, { b: 2 }] }), configKey({ a: [1, { b: 2 }] }));
 });

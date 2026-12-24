@@ -1,5 +1,5 @@
 import type { SonosMassCardConfig } from './types.ts';
-import { buildConfig, fieldsFromConfig, type EditorFields } from './editor-config.ts';
+import { buildConfig, configKey, fieldsFromConfig, type EditorFields } from './editor-config.ts';
 
 const EDITOR_TAG = 'sonos-mass-card-editor';
 
@@ -32,8 +32,12 @@ class SonosMassCardEditor extends HTMLElement {
   }
 
   setConfig(config: SonosMassCardConfig): void {
+    // HA ruft setConfig nach jedem config-changed erneut auf. Eigene Änderungen
+    // dürfen das DOM nicht neu aufbauen – sonst verliert das aktive Feld nach
+    // jedem Tastendruck den Fokus.
+    const unchanged = this._config !== undefined && configKey(config) === configKey(this._config);
     this._config = config;
-    this._render();
+    if (!unchanged) this._render();
   }
 
   private get _fields(): EditorFields {
@@ -108,7 +112,7 @@ class SonosMassCardEditor extends HTMLElement {
       compact: checked('compact'),
       browseFolders: checked('browseFolders'),
       playerDropdown: checked('playerDropdown'),
-    });
+    }, this._config);
     this._config = config;
     this.dispatchEvent(new CustomEvent('config-changed', {
       detail: { config },

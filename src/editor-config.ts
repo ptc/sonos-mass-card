@@ -18,25 +18,39 @@ export function parseList(value: string): string[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
-/** Build the card config from editor fields, omitting empty/default values. */
-export function buildConfig(fields: EditorFields): SonosMassCardConfig {
-  const config: SonosMassCardConfig = { type: 'custom:sonos-mass-card' };
+/** Stable JSON representation (sorted keys) for config comparison. */
+export function configKey(config: unknown): string {
+  if (config === null || typeof config !== 'object') return JSON.stringify(config) ?? 'undefined';
+  if (Array.isArray(config)) return `[${config.map((item) => configKey(item)).join(',')}]`;
+  const record = config as Record<string, unknown>;
+  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${configKey(record[key])}`).join(',')}}`;
+}
+
+/**
+ * Build the card config from editor fields, omitting empty/default values.
+ * When `base` is given, unknown keys (e.g. `names`) are preserved and keys that
+ * returned to their default value are removed from the config.
+ */
+export function buildConfig(fields: EditorFields, base?: SonosMassCardConfig): SonosMassCardConfig {
+  const config: SonosMassCardConfig = { ...(base ?? {}), type: 'custom:sonos-mass-card' };
   const title = fields.title.trim();
-  if (title) config.title = title;
+  if (title) config.title = title; else delete config.title;
   if (fields.platformMode === 'all') {
     config.platforms = [];
   } else if (fields.platformMode === 'custom') {
     const list = parseList(fields.platformsText);
-    if (list) config.platforms = list;
+    if (list) config.platforms = list; else delete config.platforms;
+  } else {
+    delete config.platforms;
   }
-  if (!fields.hideUnavailable) config.hide_unavailable = false;
-  if (fields.compact) config.compact = true;
-  if (fields.browseFolders) config.browse_folders = true;
-  if (fields.playerDropdown) config.player_dropdown = true;
+  if (!fields.hideUnavailable) config.hide_unavailable = false; else delete config.hide_unavailable;
+  if (fields.compact) config.compact = true; else delete config.compact;
+  if (fields.browseFolders) config.browse_folders = true; else delete config.browse_folders;
+  if (fields.playerDropdown) config.player_dropdown = true; else delete config.player_dropdown;
   const entities = parseList(fields.entitiesText);
-  if (entities) config.entities = entities;
+  if (entities) config.entities = entities; else delete config.entities;
   const exclude = parseList(fields.excludeText);
-  if (exclude) config.exclude = exclude;
+  if (exclude) config.exclude = exclude; else delete config.exclude;
   return config;
 }
 
