@@ -1,0 +1,37 @@
+# Implementierungsplan: sonos-mass-card
+
+Generische Lovelace-Card zur Steuerung von **Sonos** und **Music Assistant**.
+Discovery ausschließlich über die Standard-Home-Assistant-API (WebSocket/REST im `hass`-Objekt),
+keine hardcodierten Entitäts-IDs.
+
+**Tech:** TypeScript, Vanilla Web Component (Shadow DOM, keine Runtime-Dependencies),
+Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
+
+## API-Grundlagen (Standard-HA-API)
+
+| Zweck | API |
+|---|---|
+| Player Discovery | `hass.states` (Domain `media_player`) |
+| Integrations-Zuordnung | `hass.callWS({type: "config/entity_registry/list"})` → Feld `platform` (`sonos`, `music_assistant`, ...) |
+| Geräte-Zuordnung (Extras) | Entity-Registry `device_id` + `config/device_registry/list` |
+| Quellen-Browser | `hass.callWS({type: "media_player/browse_media", entity_id})` |
+| Wiedergabe | `media_player.play_media` mit `media_content_id`/`media_content_type` aus dem Browser |
+| Gruppierung | `media_player.join` / `media_player.unjoin` (Fallback `sonos.join`/`sonos.unjoin`), Erkennung über `hass.services` |
+| Gruppen-Status | Standard-Attribut `group_members` |
+| Kontext-Extras | Switches/Numbers/Selects am selben `device_id` (z. B. Night Sound, Surround, Speech Enhancement, Loudness, Sub, Bass/Treble) |
+| Service-Calls | `hass.callService(...)` |
+
+## Schritte
+
+- [x] **1. Projekt-Setup** – package.json, tsconfig, esbuild-Build (`dist/sonos-mass-card.js`), minimale Card mit `customCards`-Registrierung
+- [ ] **2. Device-Discovery & Lautsprecher-Auswahl** – media_player über `hass.states` finden, Integration über Entity-Registry zuordnen (Badge Sonos/MA), aktive Player-Auswahl, Config-Filter (entities/exclude/platforms)
+- [ ] **3. Now Playing & Standard-Steuerung** – Album Art (mit Blur-Backdrop), Titel/Interpret/Album, Play/Pause/Stop, Prev/Next, Volume-Slider + Mute, Shuffle/Repeat, Seekbar mit Positions-Interpolation
+- [ ] **4. Quellen-Browser** – `media_player/browse_media` mit Breadcrumb-Navigation, Thumbnails, Klick spielt Medium über `media_player.play_media`
+- [ ] **5. Gruppierung** – Gruppenmitglieder anzeigen (`group_members`), Player multi-selektieren und joinen, Unjoin einzelner Player/ganzer Gruppe, Service-Erkennung über `hass.services`
+- [ ] **6. Kontextsensitive Geräte-Extras** – Switches/Numbers/Selects desselben Geräts automatisch anzeigen (Night Mode, Surround an/aus, Speech Enhancement, Loudness, Subwoofer, Bass/Treble, ...), nur wenn vorhanden
+- [ ] **7. Visueller Config-Editor** – `getConfigElement()` für Lovelace-UI-Konfiguration
+- [ ] **8. Doku & Release** – README (Installation, YAML-Konfig, Screenshots), `hacs.json`, finaler Build
+
+## Commit-Regel
+
+Je abgeschlossener Schritt ein Commit; Haken in dieser Datei wird im selben Commit gesetzt.

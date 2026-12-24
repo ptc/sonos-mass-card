@@ -1,0 +1,31 @@
+/** Minimal type surface of the Home Assistant `hass` object used by this card. */
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, any>;
+  last_changed: string;
+  last_updated: string;
+}
+
+export interface Hass {
+  states: Record<string, HassEntity>;
+  callService(domain: string, service: string, data?: Record<string, any>, target?: Record<string, any>): Promise<void>;
+  callWS<T = any>(msg: Record<string, any>): Promise<T>;
+  services: Record<string, Record<string, any>>;
+  language: string;
+  locale: Record<string, any>;
+  connected: boolean;
+}
+
+export interface SonosMassCardConfig {
+  type: string;
+  title?: string;
+  /** Explicit list of media_player entities. Default: auto-discovery. */
+  entities?: string[];
+  /** Entities to exclude from auto-discovery. */
+  exclude?: string[];
+  /** Only include players of these integration platforms, e.g. ["sonos", "music_assistant"]. */
+  platforms?: string[];
+  /** Hide players that are unavailable. Default: true */
+  hide_unavailable?: boolean;
+}
