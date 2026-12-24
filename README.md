@@ -11,7 +11,7 @@ A clean, lightweight card for your **Home Assistant** dashboard to control your 
 - 🔍 **Browse your sources** – pick **Sonos** or **Music Assistant** at the top (same badges as on the speaker chips). Sonos opens your favorites, playlists, Line-In & TV; Music Assistant opens a clean library view (artists, albums, tracks, playlists, radio stations, podcasts, audiobooks) – no folder clutter
 - 🔗 **Group your speakers** – join speakers for multi-room audio and ungroup them with one click
 - 🌙 **Smart extras** – night mode, surround, speech enhancement, loudness, bass & treble … shown automatically when your speaker supports them
-- 📱 **Compact mode** – a slim variant for tight spaces, with the speaker picker as a dropdown
+- 📱 **Compact mode** – a slim variant for tight spaces: the cover fills the full card height flush to the left edge, and **all** controls (transport, volume, shuffle/repeat, actions + speaker dropdown) sit in the column right of the cover. No title, no progress bar. Height tunable via `--smc-compact-height` (default `120px`)
 - ✨ **Automatic discovery** – your speakers show up on their own, no entity IDs to configure
 
 ## Installation
@@ -49,7 +49,7 @@ Everything is optional:
 ```yaml
 type: custom:sonos-mass-card
 title: Living Room
-compact: true        # slim version (~40% of the normal height)
+compact: true        # slim version: full-height cover on the left, all controls right of it
 browse_folders: true # optional: show raw folders in the Music Assistant browser (default: off)
 exclude:             # hide players you don't need, e.g. your TV
   - media_player.philips_tv
@@ -65,7 +65,7 @@ You can also configure everything visually: open the card editor (pencil icon) �
 - **Long speaker names?** Duplicated words are cleaned up automatically, and the shortest sensible name is shown. Use `names:` if you want full control.
 - **Grouping** uses Home Assistant's standard services and works with both Sonos and Music Assistant.
 - **Music Assistant browser:** by default you get the clean library view instead of folder trees. Set `browse_folders: true` if you want the raw folders back.
-- The compact mode drops the title and the progress bar and puts the speaker picker as a dropdown in the top right – perfect for small dashboard columns.
+- The compact mode drops the title and the progress bar and puts the speaker picker as a dropdown next to the action buttons – perfect for small dashboard columns. Its height can be tuned with the CSS variable `--smc-compact-height` (default `120px`).
 
 ## Requirements
 

@@ -12,15 +12,10 @@ export function escapeHtml(value: string): string {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
 
-export interface HeaderPlayerSelect {
-  players: PlayerInfo[];
-  selectedId?: string;
-}
-
-export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false, playerSelect?: HeaderPlayerSelect): string {
+function renderHeaderActions(entity: HassEntity | undefined, showGroup: boolean, showExtras: boolean): string {
   const powerSupported = supports(entity, FEATURES.TURN_ON) || supports(entity, FEATURES.TURN_OFF);
   const isOff = entity?.state === 'off';
-  const actions = `
+  return `
         ${showExtras ? `
           <button type="button" class="icon-btn" data-action="extras" title="Geräte-Extras (Nachtmodus, Surround, ...)">${ICONS.tuner}</button>` : ''}
         ${showGroup ? `
@@ -31,25 +26,20 @@ export function renderHeader(title: string, entity?: HassEntity, showGroup = fal
           <button type="button" class="icon-btn" data-action="power" title="${isOff ? 'Einschalten' : 'Ausschalten'}">
             ${ICONS.power}
           </button>` : ''}`;
+}
 
-  /* Kompakt: kein Titel, Player-Auswahl als Dropdown rechts neben den Actions */
-  if (playerSelect) {
-    return `
-      <div class="header header-compact">
-        <div class="actions">
-          ${actions}
-          <select class="player-select" data-action="player-select" title="Lautsprecher wählen" aria-label="Lautsprecher wählen">
-            ${playerSelect.players.map((p) => `
-              <option value="${escapeHtml(p.entity_id)}" ${p.entity_id === playerSelect.selectedId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
-          </select>
-        </div>
-      </div>`;
-  }
+function renderPlayerSelect(players: PlayerInfo[], selectedId?: string): string {
+  return `<select class="player-select" data-action="player-select" title="Lautsprecher wählen" aria-label="Lautsprecher wählen">
+    ${players.map((p) => `
+      <option value="${escapeHtml(p.entity_id)}" ${p.entity_id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+  </select>`;
+}
 
+export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false): string {
   return `
     <div class="header">
       <div class="title">${escapeHtml(title)}</div>
-      <div class="actions">${actions}
+      <div class="actions">${renderHeaderActions(entity, showGroup, showExtras)}
       </div>
     </div>`;
 }
@@ -86,7 +76,7 @@ function ctrlBtn(action: string, icon: string, enabled: boolean, opts: { active?
             title="${escapeHtml(opts.title ?? action)}">${icon}</button>`;
 }
 
-export function renderNowPlaying(entity: HassEntity | undefined, compact = false): string {
+export function renderNowPlaying(entity: HassEntity | undefined): string {
   if (!entity) return '';
   const attr = entity.attributes ?? {};
   const state = entity.state;
@@ -117,37 +107,6 @@ export function renderNowPlaying(entity: HassEntity | undefined, compact = false
   const artwork = art
     ? `<img class="artwork" src="${escapeHtml(art)}" alt="Album Art" />`
     : `<div class="artwork artwork-placeholder">${ICONS.music}</div>`;
-
-  const playPauseBtn = ctrlBtn('play-pause', playing ? ICONS.pause : ICONS.play, canPlayPause, { big: true, title: playing ? 'Pause' : 'Play' });
-
-  /* Kompakt-Layout: kein Titel/Seekbar in der Card, Transport klein neben dem Cover,
-     Player-Auswahl als Dropdown im Header, Volume + Shuffle/Repeat in einer Slim-Zeile */
-  if (compact) {
-    return `
-      <div class="np np-compact">
-        <div class="np-main">
-          ${artwork}
-          <div class="np-meta">
-            <div class="np-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
-            ${artist ? `<div class="np-artist">${escapeHtml(artist)}</div>` : ''}
-          </div>
-          <div class="np-transport">
-            ${ctrlBtn('previous', ICONS.previous, supports(entity, FEATURES.PREVIOUS_TRACK), { title: 'Zurück' })}
-            ${playPauseBtn}
-            ${ctrlBtn('next', ICONS.next, supports(entity, FEATURES.NEXT_TRACK), { title: 'Weiter' })}
-          </div>
-        </div>
-        <div class="np-bottom">
-          ${canMute ? ctrlBtn('mute', muted ? ICONS.mute : ICONS.volume, true, { title: muted ? 'Stummschaltung aufheben' : 'Stummschalten' }) : ''}
-          ${canVolume ? `<input type="range" id="smc-vol" data-action="volume" min="0" max="100" step="1"
-                 value="${Math.round(volume * 100)}" aria-label="Lautstärke" />` : ''}
-          <div class="np-end">
-            ${ctrlBtn('shuffle', ICONS.shuffle, supports(entity, FEATURES.SHUFFLE_SET), { active: shuffle, title: 'Zufall' })}
-            ${ctrlBtn('repeat', repeat === 'one' ? ICONS.repeatOne : ICONS.repeat, supports(entity, FEATURES.REPEAT_SET), { active: repeat !== 'off', title: 'Wiederholen: ' + repeat })}
-          </div>
-        </div>
-      </div>`;
-  }
 
   return `
     <div class="np">
@@ -184,6 +143,72 @@ export function renderNowPlaying(entity: HassEntity | undefined, compact = false
                  value="${Math.round(volume * 100)}" aria-label="Lautstärke" />
           <span class="time" id="smc-vol-label">${Math.round(volume * 100)}%</span>` : ''}
       </div>` : ''}
+    </div>`;
+}
+
+export interface CompactOptions {
+  showGroup: boolean;
+  showExtras: boolean;
+  players: PlayerInfo[];
+  selectedId?: string;
+}
+
+/**
+ * Kompakt-Layout: Cover randlos links über die volle Kartenhöhe,
+ * ALLE Controls (Transport, Volume, Shuffle/Repeat, Actions + Player-Dropdown)
+ * in der Spalte rechts vom Cover. Kein Titel, keine Seekbar, keine Chips.
+ */
+export function renderCompact(entity: HassEntity | undefined, opts: CompactOptions): string {
+  if (!entity) return '';
+  const attr = entity.attributes ?? {};
+  const state = entity.state;
+
+  const title: string = attr.media_title ?? (state === 'off' ? 'Ausgeschaltet' : state === 'idle' ? 'Bereit' : '');
+  const artist: string = attr.media_artist ?? '';
+  const art = artworkUrl(entity);
+
+  const playing = state === 'playing';
+  const canPlayPause = playing ? supports(entity, FEATURES.PAUSE) : supports(entity, FEATURES.PLAY);
+
+  const volume: number = typeof attr.volume_level === 'number' ? attr.volume_level : 0;
+  const muted: boolean = attr.is_volume_muted === true || volume === 0;
+  const canVolume = supports(entity, FEATURES.VOLUME_SET);
+  const canMute = supports(entity, FEATURES.VOLUME_MUTE);
+
+  const shuffle: boolean = attr.shuffle === true;
+  const repeat: string = typeof attr.repeat === 'string' ? attr.repeat : 'off';
+
+  return `
+    <div class="np-compact">
+      ${art
+        ? `<img class="compact-cover-img" src="${escapeHtml(art)}" alt="Album Art" />`
+        : `<div class="compact-cover-placeholder">${ICONS.music}</div>`}
+      <div class="compact-right">
+        <div class="compact-row compact-row-top">
+          <div class="compact-meta">
+            <div class="np-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+            ${artist ? `<div class="np-artist">${escapeHtml(artist)}</div>` : ''}
+          </div>
+          <div class="compact-transport">
+            ${ctrlBtn('previous', ICONS.previous, supports(entity, FEATURES.PREVIOUS_TRACK), { title: 'Zurück' })}
+            ${ctrlBtn('play-pause', playing ? ICONS.pause : ICONS.play, canPlayPause, { big: true, title: playing ? 'Pause' : 'Play' })}
+            ${ctrlBtn('next', ICONS.next, supports(entity, FEATURES.NEXT_TRACK), { title: 'Weiter' })}
+          </div>
+        </div>
+        <div class="compact-row">
+          ${canMute ? ctrlBtn('mute', muted ? ICONS.mute : ICONS.volume, true, { title: muted ? 'Stummschaltung aufheben' : 'Stummschalten' }) : ''}
+          ${canVolume ? `<input type="range" id="smc-vol" data-action="volume" min="0" max="100" step="1"
+                 value="${Math.round(volume * 100)}" aria-label="Lautstärke" />` : ''}
+          <div class="compact-end">
+            ${ctrlBtn('shuffle', ICONS.shuffle, supports(entity, FEATURES.SHUFFLE_SET), { active: shuffle, title: 'Zufall' })}
+            ${ctrlBtn('repeat', repeat === 'one' ? ICONS.repeatOne : ICONS.repeat, supports(entity, FEATURES.REPEAT_SET), { active: repeat !== 'off', title: 'Wiederholen: ' + repeat })}
+          </div>
+        </div>
+        <div class="compact-row compact-actions">
+          ${renderHeaderActions(entity, opts.showGroup, opts.showExtras)}
+          ${renderPlayerSelect(opts.players, opts.selectedId)}
+        </div>
+      </div>
     </div>`;
 }
 

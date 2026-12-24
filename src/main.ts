@@ -3,7 +3,7 @@ import { discoverPlayers, loadRegistry, cleanName, type PlayerInfo, type Registr
 import { BASE_CSS } from './style.ts';
 import { currentPosition, formatTime, nextRepeatMode, artworkUrl } from './media.ts';
 import {
-  renderBrowser, renderExtrasPanel, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
+  renderBrowser, renderCompact, renderExtrasPanel, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
   type GroupPanelModel,
 } from './views.ts';
 import { discoverExtras } from './extras.ts';
@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.3.1';
+const CARD_VERSION = '1.4.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -203,10 +203,16 @@ class SonosMassCard extends HTMLElement {
       if (backdrop.style.backgroundImage !== bg) backdrop.style.backgroundImage = bg;
     }
 
-    this._setSection('smc-header', renderHeader(title, entity, showGroup, extras.length > 0,
-      compact ? { players: this._players, selectedId: this._selectedEntity } : undefined));
+    this._setSection('smc-header', compact ? '' : renderHeader(title, entity, showGroup, extras.length > 0));
     this._setSection('smc-players', compact ? '' : renderPlayers(this._players, this._selectedEntity));
-    this._setSection('smc-np', renderNowPlaying(entity, compact));
+    this._setSection('smc-np', compact
+      ? renderCompact(entity, {
+          showGroup,
+          showExtras: extras.length > 0,
+          players: this._players,
+          selectedId: this._selectedEntity,
+        })
+      : renderNowPlaying(entity));
     this._setSection('smc-panel',
       this._browser.open ? renderBrowser(this._browser)
       : this._group.open ? renderGroupPanel(this._groupModel())

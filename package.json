@@ -1,6 +1,6 @@
 {
   "name": "sonos-mass-card",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Lightweight Lovelace card for Sonos and Music Assistant: sources browser, grouping, context-aware speaker options.",
   "type": "module",
   "scripts": {

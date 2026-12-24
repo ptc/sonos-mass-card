@@ -21,7 +21,9 @@
   <script>
     // Minimaler ha-card-Stub (in HA wird er vom Frontend definiert)
     if (!customElements.get('ha-card')) {
-      customElements.define('ha-card', class extends HTMLElement {});
+      customElements.define('ha-card', class extends HTMLElement {
+        connectedCallback() { this.style.display = 'block'; }
+      });
     }
 
     const ALL_FEATURES = 1|2|4|8|16|32|128|256|512|4096|16384|32768|131072|262144|524288;

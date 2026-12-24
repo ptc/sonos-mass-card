@@ -3,6 +3,7 @@ export const BASE_CSS = `
   :host { display: block; overflow-anchor: none; }
   * { box-sizing: border-box; }
   ha-card {
+    display: block;
     padding: 14px 16px 16px;
     overflow: hidden;
     background: var(--ha-card-background, var(--card-background-color));
@@ -263,13 +264,45 @@ export const BASE_CSS = `
   .toggle.on .knob { transform: translateX(18px); background: #fff; opacity: 1; }
 
   /* -------------------- Kompakt-Modus --------------------
-     Kein Titel, keine Seekbar, Player als Dropdown oben rechts,
-     alle Buttons klein (auch Play). */
-  :host(.compact) ha-card { padding: 8px 12px; }
-  :host(.compact) .header-compact { justify-content: flex-end; margin-bottom: 6px; }
-  :host(.compact) .header .icon-btn { width: 26px; height: 26px; }
-  :host(.compact) .header .icon-btn svg { width: 15px; height: 15px; }
-  :host(.compact) .header .actions { gap: 2px; align-items: center; }
+     Cover randlos links über die volle Kartenhöhe;
+     ALLE Controls (Transport, Volume, Shuffle/Repeat, Actions + Player-Dropdown)
+     in der Spalte rechts vom Cover. Kein Titel, keine Seekbar, keine Chips. */
+  :host(.compact) ha-card { padding: 0; }
+  .np-compact { display: flex; align-items: stretch; height: var(--smc-compact-height, 120px); }
+  .compact-cover-img {
+    display: block; flex: none; height: 100%; width: auto; aspect-ratio: 1 / 1; object-fit: cover;
+  }
+  .compact-cover-placeholder {
+    flex: none; height: 100%; aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--disabled-text-color);
+    background: linear-gradient(135deg, var(--secondary-background-color), var(--divider-color, #444));
+  }
+  .compact-cover-placeholder svg { width: 34px; height: 34px; fill: currentColor; }
+  .compact-right {
+    flex: 1; min-width: 0; height: 100%; overflow: hidden;
+    display: flex; flex-direction: column;
+    justify-content: center; gap: 6px; padding: 8px 10px;
+  }
+  .compact-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .compact-row-top { gap: 8px; }
+  .compact-meta { flex: 1; min-width: 0; }
+  .compact-meta .np-title { font-size: 13px; }
+  .compact-meta .np-artist { font-size: 11px; }
+  .compact-right .icon-btn { width: 24px; height: 24px; }
+  .compact-right .icon-btn svg { width: 14px; height: 14px; }
+  .compact-transport { display: flex; align-items: center; gap: 2px; flex: none; }
+  .compact-transport .icon-btn { width: 28px; height: 28px; }
+  .compact-transport .icon-btn svg { width: 15px; height: 15px; }
+  .compact-transport .play-btn { width: 32px; height: 32px; }
+  .compact-transport .play-btn svg { width: 17px; height: 17px; }
+  .compact-right input[type="range"] {
+    flex: 1; min-width: 50px; height: 3px;
+    accent-color: var(--primary-color); cursor: pointer;
+  }
+  .compact-end { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .compact-actions { justify-content: flex-end; gap: 2px; }
+  .compact-actions .player-select { max-width: 108px; font-size: 11px; padding: 3px 5px; margin-left: 4px; }
   .player-select {
     font: inherit; font-size: 12px; max-width: 132px;
     padding: 4px 6px; border-radius: 8px; margin-left: 4px;
@@ -277,20 +310,4 @@ export const BASE_CSS = `
     background: var(--secondary-background-color); color: var(--primary-text-color);
     text-overflow: ellipsis; cursor: pointer;
   }
-  :host(.compact) .np-main { margin: 0 0 6px; gap: 10px; }
-  :host(.compact) .artwork { width: 42px; height: 42px; border-radius: 8px; }
-  :host(.compact) .artwork-placeholder svg { width: 20px; height: 20px; }
-  :host(.compact) .np-title { font-size: 13px; }
-  :host(.compact) .np-artist { font-size: 11px; }
-
-  .np-compact .np-transport { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-  .np-compact .np-transport .icon-btn { width: 28px; height: 28px; }
-  .np-compact .np-transport .icon-btn svg { width: 15px; height: 15px; }
-  .np-compact .np-transport .play-btn { width: 32px; height: 32px; }
-  .np-compact .np-transport .play-btn svg { width: 17px; height: 17px; }
-  .np-compact .np-bottom { display: flex; align-items: center; gap: 8px; }
-  .np-compact .np-bottom .icon-btn { width: 24px; height: 24px; }
-  .np-compact .np-bottom .icon-btn svg { width: 14px; height: 14px; }
-  .np-compact .np-bottom input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--primary-color); height: 3px; cursor: pointer; }
-  .np-compact .np-end { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 `;
