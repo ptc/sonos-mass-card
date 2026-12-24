@@ -3,16 +3,17 @@ import { discoverPlayers, loadRegistry, type PlayerInfo, type Registry } from '.
 import { BASE_CSS } from './style.ts';
 import { currentPosition, formatTime, nextRepeatMode } from './media.ts';
 import {
-  escapeHtml, renderBrowser, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
+  escapeHtml, renderBrowser, renderExtrasPanel, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
   type GroupPanelModel,
 } from './views.ts';
+import { discoverExtras } from './extras.ts';
 import { fetchBrowse, initialBrowserState, type BrowseItem, type BrowsePathEntry, type BrowserState } from './browse.ts';
 import {
   canJoin, canUnjoin, computeGroups, groupMemberLists, groupOf, joinPlayers, unjoinPlayer,
 } from './groups.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '0.5.0';
+const CARD_VERSION = '0.6.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -34,6 +35,7 @@ class SonosMassCard extends HTMLElement {
     checked: new Set<string>(),
     leader: undefined as string | undefined,
   };
+  private _extrasOpen = false;
 
   constructor() {
     super();
@@ -112,18 +114,22 @@ class SonosMassCard extends HTMLElement {
     const entity = this._selectedState;
     const art = entity?.attributes?.entity_picture as string | undefined;
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
+    const extras = this._selectedEntity && this._registry
+      ? discoverExtras(this._hass, this._registry, this._selectedEntity)
+      : [];
 
     this._root.innerHTML = `
       <style>${BASE_CSS}</style>
       <ha-card>
         ${art ? `<div class="backdrop" style="background-image: url('${escapeHtml(art)}')"></div>` : ''}
         <div class="card-content">
-          ${renderHeader(title, entity, showGroup)}
+          ${renderHeader(title, entity, showGroup, extras.length > 0)}
           ${renderPlayers(this._players, this._selectedEntity)}
           ${renderNowPlaying(entity)}
         </div>
         ${this._browser.open ? renderBrowser(this._browser) : ''}
         ${this._group.open ? renderGroupPanel(this._groupModel()) : ''}
+        ${this._extrasOpen ? renderExtrasPanel(extras) : ''}
       </ha-card>`;
     this._restoreScroll();
   }
@@ -174,10 +180,11 @@ class SonosMassCard extends HTMLElement {
     if (seek && this._root.activeElement !== seek) seek.value = String(Math.round(pos));
   }
 
-  private async _call(domain: string, service: string, data: Record<string, any> = {}): Promise<void> {
-    if (!this._hass || !this._selectedEntity) return;
+  private async _call(domain: string, service: string, data: Record<string, any> = {}, targetEntity?: string): Promise<void> {
+    const entityId = targetEntity ?? this._selectedEntity;
+    if (!this._hass || !entityId) return;
     try {
-      await this._hass.callService(domain, service, data, { entity_id: this._selectedEntity });
+      await this._hass.callService(domain, service, data, { entity_id: entityId });
     } catch (err) {
       console.error(`sonos-mass-card: ${domain}.${service} failed`, err);
     }
@@ -193,6 +200,7 @@ class SonosMassCard extends HTMLElement {
       this._selectedEntity = target.dataset.entity;
       this._browser = initialBrowserState();
       this._group.open = false;
+      this._extrasOpen = false;
       this._render();
       return;
     }
@@ -219,6 +227,7 @@ class SonosMassCard extends HTMLElement {
         break;
       case 'browse':
         this._group.open = false;
+        this._extrasOpen = false;
         this._browser = { ...initialBrowserState(), open: true, loading: true };
         this._render();
         await this._browseFetch();
@@ -247,6 +256,7 @@ class SonosMassCard extends HTMLElement {
       }
       case 'group':
         this._browser = initialBrowserState();
+        this._extrasOpen = false;
         this._group = { open: true, busy: false, error: undefined, checked: new Set(), leader: undefined };
         this._render();
         break;
@@ -270,6 +280,22 @@ class SonosMassCard extends HTMLElement {
       case 'group-unjoin-all':
         await this._groupUnjoinAll();
         break;
+      case 'extras':
+        this._browser = initialBrowserState();
+        this._group.open = false;
+        this._extrasOpen = true;
+        this._render();
+        break;
+      case 'extras-close':
+        this._extrasOpen = false;
+        this._render();
+        break;
+      case 'extra-switch': {
+        const entityId = target.dataset.entity!;
+        const isOn = this._hass?.states[entityId]?.state === 'on';
+        await this._call('switch', isOn ? 'turn_off' : 'turn_on', {}, entityId);
+        break;
+      }
     }
   }
 
@@ -372,14 +398,18 @@ class SonosMassCard extends HTMLElement {
   private _onSliderInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     const action = target.dataset?.action;
-    if (action !== 'seek' && action !== 'volume') return;
+    if (action !== 'seek' && action !== 'volume' && action !== 'extra-number') return;
     this._interacting = true;
     if (action === 'seek') {
       const label = this._root.getElementById('smc-pos');
       if (label) label.textContent = formatTime(Number(target.value));
-    } else {
+    } else if (action === 'volume') {
       const label = this._root.getElementById('smc-vol-label');
       if (label) label.textContent = `${target.value}%`;
+    } else {
+      const row = target.closest('.extra-row');
+      const label = row?.querySelector('.extra-value');
+      if (label) label.textContent = `${target.value}${target.dataset.unit ?? ''}`;
     }
   }
 
@@ -391,12 +421,18 @@ class SonosMassCard extends HTMLElement {
       this._render();
       return;
     }
-    if (action !== 'seek' && action !== 'volume') return;
+    if (action === 'extra-select') {
+      await this._call('select', 'select_option', { option: target.value }, target.dataset.entity);
+      return;
+    }
+    if (action !== 'seek' && action !== 'volume' && action !== 'extra-number') return;
     this._interacting = false;
     if (action === 'seek') {
       await this._call('media_player', 'media_seek', { seek_position: Number(target.value) });
-    } else {
+    } else if (action === 'volume') {
       await this._call('media_player', 'volume_set', { volume_level: Number(target.value) / 100 });
+    } else {
+      await this._call('number', 'set_value', { value: Number(target.value) }, target.dataset.entity);
     }
   }
 }

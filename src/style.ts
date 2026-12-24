@@ -206,4 +206,36 @@ export const BASE_CSS = `
     background: color-mix(in srgb, var(--error-color, #e53935) 14%, transparent);
     color: var(--error-color, #e53935);
   }
+
+  /* Extras panel */
+  .extra-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+  .extra-icon { width: 22px; height: 22px; flex: none; color: var(--secondary-text-color); display: inline-flex; }
+  .extra-icon svg { width: 20px; height: 20px; fill: currentColor; }
+  .extra-label {
+    flex: 1; min-width: 0; font-size: 14px; color: var(--primary-text-color);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .extra-value {
+    min-width: 46px; text-align: right; font-size: 13px;
+    color: var(--secondary-text-color); font-variant-numeric: tabular-nums;
+  }
+  .extra-slider { width: 110px; flex: none; accent-color: var(--primary-color); cursor: pointer; }
+  .extra-select {
+    font: inherit; font-size: 13px; color: var(--primary-text-color);
+    background: var(--secondary-background-color);
+    border: none; border-radius: 8px; padding: 5px 8px; max-width: 150px;
+  }
+  .toggle {
+    width: 42px; height: 24px; border-radius: 12px; flex: none;
+    background: var(--secondary-background-color);
+    border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+    position: relative; transition: background 0.15s;
+  }
+  .toggle .knob {
+    position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--primary-text-color); opacity: 0.45;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .toggle.on { background: var(--primary-color); border-color: transparent; }
+  .toggle.on .knob { transform: translateX(18px); background: #fff; opacity: 1; }
 `;

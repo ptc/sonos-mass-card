@@ -28,7 +28,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 - [x] **3. Now Playing & Standard-Steuerung** – Album Art (mit Blur-Backdrop), Titel/Interpret/Album, Play/Pause/Stop, Prev/Next, Volume-Slider + Mute, Shuffle/Repeat, Seekbar mit Positions-Interpolation
 - [x] **4. Quellen-Browser** – `media_player/browse_media` mit Breadcrumb-Navigation, Thumbnails, Klick spielt Medium über `media_player.play_media`
 - [x] **5. Gruppierung** – Gruppenmitglieder anzeigen (`group_members`), Player multi-selektieren und joinen, Unjoin einzelner Player/ganzer Gruppe, Service-Erkennung über `hass.services`
-- [ ] **6. Kontextsensitive Geräte-Extras** – Switches/Numbers/Selects desselben Geräts automatisch anzeigen (Night Mode, Surround an/aus, Speech Enhancement, Loudness, Subwoofer, Bass/Treble, ...), nur wenn vorhanden
+- [x] **6. Kontextsensitive Geräte-Extras** – Switches/Numbers/Selects desselben Geräts automatisch anzeigen (Night Mode, Surround an/aus, Speech Enhancement, Loudness, Subwoofer, Bass/Treble, ...), nur wenn vorhanden
 - [ ] **7. Visueller Config-Editor** – `getConfigElement()` für Lovelace-UI-Konfiguration
 - [ ] **8. Doku & Release** – README (Installation, YAML-Konfig, Screenshots), `hacs.json`, finaler Build
 

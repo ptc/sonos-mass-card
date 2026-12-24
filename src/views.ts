@@ -4,6 +4,7 @@ import {
   FEATURES, supports, currentPosition, mediaDuration, formatTime, artworkUrl,
 } from './media.ts';
 import type { BrowseItem, BrowserState } from './browse.ts';
+import type { ExtraEntity } from './extras.ts';
 import { ICONS } from './icons.ts';
 
 export function escapeHtml(value: string): string {
@@ -11,13 +12,15 @@ export function escapeHtml(value: string): string {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
 
-export function renderHeader(title: string, entity?: HassEntity, showGroup = false): string {
+export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false): string {
   const powerSupported = supports(entity, FEATURES.TURN_ON) || supports(entity, FEATURES.TURN_OFF);
   const isOff = entity?.state === 'off';
   return `
     <div class="header">
       <div class="title">${escapeHtml(title)}</div>
       <div class="actions">
+        ${showExtras ? `
+          <button class="icon-btn" data-action="extras" title="Geräte-Extras (Nachtmodus, Surround, ...)">${ICONS.tuner}</button>` : ''}
         ${showGroup ? `
           <button class="icon-btn" data-action="group" title="Lautsprecher-Gruppen">${ICONS.group}</button>` : ''}
         ${supports(entity, FEATURES.BROWSE_MEDIA) ? `
@@ -272,6 +275,56 @@ export function renderGroupPanel(m: GroupPanelModel): string {
           <button class="btn secondary" data-action="group-unjoin-all" ${m.busy ? 'disabled' : ''}>
             Gruppe auflösen
           </button>` : ''}
+      </div>
+    </div>`;
+}
+
+/* ---------------------------- Extras panel ---------------------------- */
+
+/** Context-aware device extras: toggles, sliders and selects of the same device. */
+export function renderExtrasPanel(extras: ExtraEntity[]): string {
+  const rows = extras.map((x) => {
+    const icon = `<span class="extra-icon">${x.icon}</span>`;
+    const label = `<span class="extra-label" title="${escapeHtml(x.label)}">${escapeHtml(x.label)}</span>`;
+    if (x.domain === 'switch') {
+      return `
+        <div class="extra-row">
+          ${icon}${label}
+          <button class="toggle ${x.on ? 'on' : ''}" data-action="extra-switch"
+                  data-entity="${escapeHtml(x.entityId)}" role="switch" aria-checked="${x.on ?? false}"
+                  title="${escapeHtml(x.label)}">
+            <span class="knob"></span>
+          </button>
+        </div>`;
+    }
+    if (x.domain === 'number') {
+      return `
+        <div class="extra-row">
+          ${icon}${label}
+          <input type="range" class="extra-slider" data-action="extra-number"
+                 data-entity="${escapeHtml(x.entityId)}" data-unit="${escapeHtml(x.unit ?? '')}"
+                 min="${x.min}" max="${x.max}" step="${x.step}" value="${x.value}" />
+          <span class="extra-value">${x.value}${escapeHtml(x.unit ?? '')}</span>
+        </div>`;
+    }
+    return `
+      <div class="extra-row">
+        ${icon}${label}
+        <select class="extra-select" data-action="extra-select" data-entity="${escapeHtml(x.entityId)}">
+          ${(x.options ?? []).map((o) => `
+            <option value="${escapeHtml(o)}" ${o === x.current ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+        </select>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="browser">
+      <div class="browser-header">
+        <div class="browser-title">Geräte-Extras</div>
+        <button class="icon-btn" data-action="extras-close" title="Schließen">${ICONS.close}</button>
+      </div>
+      <div class="group-body" data-scroll="extras-body">
+        ${rows || '<div class="browse-loading muted">Keine Extras für dieses Gerät verfügbar.</div>'}
       </div>
     </div>`;
 }
