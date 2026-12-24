@@ -52,6 +52,19 @@ export const BASE_CSS = `
   .players-nav:hover { color: var(--primary-text-color); }
   .players-nav svg { width: 16px; height: 16px; fill: currentColor; }
   .players-nav[hidden] { display: none; }
+  .platform-filter { display: flex; align-items: center; gap: 4px; flex: none; padding-right: 2px; }
+  .filter-badge {
+    font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 2px 6px; border-radius: 4px; cursor: pointer;
+    background: var(--secondary-background-color); color: var(--secondary-text-color);
+    border: 1px solid transparent; opacity: 0.55;
+  }
+  .filter-badge:hover { opacity: 0.9; }
+  .filter-badge.active { opacity: 1; }
+  .filter-badge.current { opacity: 1; color: var(--primary-text-color); box-shadow: inset 0 0 0 1px var(--primary-color); }
+  .filter-badge.sonos.active { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .filter-badge.ma.active { background: var(--smc-ma, #8e24aa); color: var(--text-primary-color, #fff); }
+  .filter-badge.other.active { background: var(--disabled-text-color); color: var(--text-primary-color, #fff); }
   .players {
     display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px;
     scrollbar-width: thin; overscroll-behavior-x: contain;

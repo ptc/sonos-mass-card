@@ -38,17 +38,35 @@ function renderPlayerSelect(players: PlayerInfo[], selectedId?: string, showBadg
   </select>`;
 }
 
-export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false, players?: PlayerInfo[], selectedId?: string): string {
+/** Klickbare Plattform-Badges (Sonos/MA) zum Filtern der Player-Auswahl. */
+export function renderPlatformFilter(platforms: string[], active?: string, current?: string): string {
+  const items = platforms.filter((p) => platformBadge(p) !== '');
+  if (items.length < 2) return '';
+  return `<div class="platform-filter" role="group" aria-label="Plattform-Filter">${items.map((p) => {
+    const cls = p === 'music_assistant' ? 'ma' : p === 'sonos' ? 'sonos' : 'other';
+    const on = active === p;
+    const isCurrent = !on && current === p;
+    const label = platformBadge(p);
+    return `<button type="button" class="filter-badge ${cls}${on ? ' active' : ''}${isCurrent ? ' current' : ''}" data-action="filter-platform"
+      data-platform="${escapeHtml(p)}" data-entity="${escapeHtml(p)}" aria-pressed="${on}"
+      title="${on ? 'Filter aufheben – alle Player anzeigen' : `Nur ${escapeHtml(label)}-Player anzeigen`}">${escapeHtml(label)}</button>`;
+  }).join('')}</div>`;
+}
+
+export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false,
+  players?: PlayerInfo[], selectedId?: string, platforms: string[] = [], filter?: string): string {
+  const current = players?.find((p) => p.entity_id === selectedId)?.platform;
+  const filterHtml = renderPlatformFilter(platforms, filter, current);
   return `
     <div class="header">
       ${title ? `<div class="title">${escapeHtml(title)}</div>` : ''}
       <div class="actions">${renderHeaderActions(entity, showGroup, showExtras)}
-        ${players && players.length > 0 ? renderPlayerSelect(players, selectedId, true) : ''}
+        ${players && players.length > 0 ? `${filterHtml}${renderPlayerSelect(players, selectedId, filterHtml === '')}` : ''}
       </div>
     </div>`;
 }
 
-export function renderPlayers(players: PlayerInfo[], selectedId?: string): string {
+export function renderPlayers(players: PlayerInfo[], selectedId?: string, platforms: string[] = [], filter?: string): string {
   if (players.length === 0) {
     return `<div class="empty">Keine Media-Player gefunden.<br>
       <span class="muted">Prüfe die Filter in der Karten-Konfiguration.</span></div>`;
@@ -68,6 +86,7 @@ export function renderPlayers(players: PlayerInfo[], selectedId?: string): strin
       </button>`;
   }).join('');
   return `<div class="players-wrap">
+    ${renderPlatformFilter(platforms, filter, players.find((p) => p.entity_id === selectedId)?.platform)}
     <button type="button" class="players-nav" data-action="players-scroll" data-dir="-1" title="Weitere Player" hidden>${ICONS.chevronLeft}</button>
     <div class="players" data-scroll="players">${chips}</div>
     <button type="button" class="players-nav" data-action="players-scroll" data-dir="1" title="Weitere Player" hidden>${ICONS.chevronRight}</button>

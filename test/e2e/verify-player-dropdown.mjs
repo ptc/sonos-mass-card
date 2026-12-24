@@ -33,13 +33,13 @@ await page.waitForTimeout(500);
 const withDropdown = await page.evaluate(() => {
   const card = document.getElementById('card');
   const root = card.shadowRoot;
-  const badge = root.querySelector('.header-badge');
+  const badge = root.querySelector('.header .filter-badge.current');
   return {
     chips: root.querySelectorAll('.player-chip').length,
     headerSelect: !!root.querySelector('.header .player-select'),
     options: root.querySelectorAll('.header .player-select option').length,
     badgeText: badge?.textContent ?? '',
-    badgeClass: badge?.className ?? '',
+    badgePlatform: badge?.dataset.platform ?? '',
     height: card.offsetHeight,
   };
 });
@@ -47,8 +47,9 @@ console.log(withDropdown.chips === 0 ? '🟢 Chips-Leiste ausgeblendet' : `🔴 
 console.log(withDropdown.headerSelect && withDropdown.options >= 3
   ? `🟢 Header-Dropdown vorhanden (${withDropdown.options} Optionen)`
   : '🔴 Header-Dropdown fehlt: ' + JSON.stringify(withDropdown));
-console.log(withDropdown.badgeText === 'Sonos' ? `🟢 Badge zeigt Plattform des ausgewählten Players (${withDropdown.badgeText})`
-  : `🔴 Badge falsch: "${withDropdown.badgeText}" (${withDropdown.badgeClass})`);
+console.log(withDropdown.badgeText === 'Sonos' && withDropdown.badgePlatform === 'sonos'
+  ? `🟢 Badge zeigt Plattform des ausgewählten Players (${withDropdown.badgeText}, als current markiert)`
+  : `🔴 Badge falsch: "${withDropdown.badgeText}" (${withDropdown.badgePlatform})`);
 console.log(withDropdown.height < initial.height
   ? `🟢 Höhe reduziert: ${initial.height}px -> ${withDropdown.height}px`
   : `🔴 Höhe nicht reduziert: ${initial.height}px -> ${withDropdown.height}px`);
@@ -58,10 +59,10 @@ await page.selectOption('.header .player-select', 'media_player.mass');
 await page.waitForTimeout(400);
 const afterSwitch = await page.evaluate(() => {
   const root = document.getElementById('card').shadowRoot;
-  const badge = root.querySelector('.header-badge');
-  return { badgeText: badge?.textContent ?? '', badgeClass: badge?.className ?? '' };
+  const badge = root.querySelector('.header .filter-badge.current');
+  return { badgeText: badge?.textContent ?? '', badgePlatform: badge?.dataset.platform ?? '' };
 });
-console.log(afterSwitch.badgeText === 'MA' && afterSwitch.badgeClass.includes('ma')
+console.log(afterSwitch.badgeText === 'MA' && afterSwitch.badgePlatform === 'music_assistant'
   ? '🟢 Badge wechselt mit dem Player (MA)'
   : '🔴 Badge nach Wechsel falsch: ' + JSON.stringify(afterSwitch));
 

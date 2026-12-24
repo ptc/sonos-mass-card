@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.6.4';
+const CARD_VERSION = '1.7.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -24,6 +24,7 @@ class SonosMassCard extends HTMLElement {
   private _registry?: Registry;
   private _players: PlayerInfo[] = [];
   private _selectedEntity?: string;
+  private _platformFilter: string | undefined;
   private _loading = false;
   private _interacting = false;
   private _tickTimer?: number;
@@ -69,6 +70,7 @@ class SonosMassCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     this._config = config;
     this._selectedEntity = undefined;
+    this._platformFilter = undefined;
     this._lastKey = '';
     this.classList.toggle('compact', config.compact === true);
     void this._update();
@@ -91,8 +93,37 @@ class SonosMassCard extends HTMLElement {
     return this._players.find((p) => p.entity_id === this._selectedEntity);
   }
 
+  /** Player der aktiven Plattform-Filterung (ohne Filter = alle). */
+  private get _visiblePlayers(): PlayerInfo[] {
+    return this._platformFilter
+      ? this._players.filter((p) => p.platform === this._platformFilter)
+      : this._players;
+  }
+
+  /** Vorhandene Plattformen, Sonos/MA zuerst. */
+  private get _platforms(): string[] {
+    const preferred = ['sonos', 'music_assistant'];
+    return [...new Set(this._players.map((p) => p.platform))].sort((a, b) => {
+      const ia = preferred.indexOf(a);
+      const ib = preferred.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+    });
+  }
+
   private get _selectedState(): HassEntity | undefined {
     return this._selectedEntity ? this._hass?.states[this._selectedEntity] : undefined;
+  }
+
+  /** Bei aktivem Plattform-Filter wechselt die Auswahl auf einen sichtbaren Player. */
+  private _ensureVisibleSelection(): void {
+    if (!this._platformFilter) return;
+    const visible = this._visiblePlayers;
+    if (visible.length > 0 && !visible.some((p) => p.entity_id === this._selectedEntity)) {
+      this._selectedEntity = visible[0].entity_id;
+      this._browser = initialBrowserState();
+      this._group.open = false;
+      this._extrasOpen = false;
+    }
   }
 
   private async _update(): Promise<void> {
@@ -105,6 +136,10 @@ class SonosMassCard extends HTMLElement {
       if (!this._selectedEntity || !this._players.some((p) => p.entity_id === this._selectedEntity)) {
         this._selectedEntity = this._players[0]?.entity_id;
       }
+      if (this._platformFilter && !this._players.some((p) => p.platform === this._platformFilter)) {
+        this._platformFilter = undefined;
+      }
+      this._ensureVisibleSelection();
     } finally {
       this._loading = false;
     }
@@ -142,6 +177,7 @@ class SonosMassCard extends HTMLElement {
     const key = computeRenderKey({
       title: this._config.show_title === false ? '' : (this._config.title ?? 'Musik'),
       selected: this._selectedEntity,
+      filter: this._platformFilter,
       players: this._players.map((p) => [p.entity_id, p.name, p.state, p.platform, p.groupMembers.join(',')]),
       entity: entityKeyData(entity),
       browser: this._browser.open ? {
@@ -197,6 +233,8 @@ class SonosMassCard extends HTMLElement {
     const extras = this._currentExtras;
     const compact = this._config.compact === true;
     const useDropdown = this._config.player_dropdown === true;
+    const platforms = this._platforms;
+    const visiblePlayers = this._visiblePlayers;
 
     const backdrop = this._root.getElementById('smc-backdrop');
     if (backdrop) {
@@ -205,8 +243,9 @@ class SonosMassCard extends HTMLElement {
     }
 
     this._setSection('smc-header', compact ? '' : renderHeader(title, entity, showGroup, extras.length > 0,
-      useDropdown ? this._players : undefined, this._selectedEntity));
-    this._setSection('smc-players', (compact || (useDropdown && this._players.length > 0)) ? '' : renderPlayers(this._players, this._selectedEntity));
+      useDropdown ? visiblePlayers : undefined, this._selectedEntity, platforms, this._platformFilter));
+    this._setSection('smc-players', (compact || (useDropdown && visiblePlayers.length > 0)) ? ''
+      : renderPlayers(visiblePlayers, this._selectedEntity, platforms, this._platformFilter));
     this._setSection('smc-np', compact
       ? renderCompact(entity, {
           showGroup,
@@ -376,6 +415,13 @@ class SonosMassCard extends HTMLElement {
           behavior: 'smooth',
         });
       }
+      return;
+    }
+    if (action === 'filter-platform') {
+      const platform = target.dataset.platform;
+      this._platformFilter = this._platformFilter === platform ? undefined : platform;
+      this._ensureVisibleSelection();
+      this._refresh(true);
       return;
     }
     if (!entity) return;

@@ -47,6 +47,7 @@ export function entityKeyData(entity: HassEntity | undefined): RenderKeyEntity |
 export interface RenderKeyInput {
   title: string;
   selected: string | undefined;
+  filter: string | undefined;
   /** [entity_id, name, state, platform, groupMembers] */
   players: string[][];
   entity: RenderKeyEntity | null;

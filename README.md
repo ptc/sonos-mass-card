@@ -9,6 +9,7 @@ A clean, lightweight [Home Assistant](https://www.home-assistant.io/) Lovelace c
 - 🎵 **Now playing** – cover art, play/pause, skip, seek, volume, shuffle & repeat
 - 🔍 **Source browser** for Sonos & Music Assistant (clean library view, no folder clutter)
 - 🔗 **Grouping** – join and ungroup speakers with one click
+- 🏷️ **Platform filter** – click the **Sonos** / **MA** badges in the speaker row to show only one ecosystem (click again to clear)
 - 🌙 **Smart extras** – night mode, surround, bass & treble … shown when your speaker supports them
 - 📱 **Flexible layout** – optional compact mode, dropdown speaker picker, hideable title
 

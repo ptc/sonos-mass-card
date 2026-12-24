@@ -9,6 +9,7 @@ const entity = (state: string, attributes: Record<string, any>, lastChanged = ''
 const baseInput = () => ({
   title: 'Musik',
   selected: 'media_player.x',
+  filter: undefined,
   players: [['media_player.x', 'X', 'playing', 'sonos', '']],
   entity: null,
   browser: null,
