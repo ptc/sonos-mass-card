@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.6.0';
+const CARD_VERSION = '1.6.1';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -698,7 +698,7 @@ if (!customElements.get(CARD_TAG)) {
 (window as any).customCards = (window as any).customCards || [];
 (window as any).customCards.push({
   type: CARD_TAG,
-  name: 'Sonos / Music Assistant Card',
+  name: 'Sonos Mass Card',
   description: 'Lightweight card for Sonos and Music Assistant with source browser, grouping and context-aware speaker options.',
   preview: true,
   documentationURL: 'https://github.com/ptc/hasoncon',

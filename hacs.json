@@ -1,5 +1,5 @@
 {
-  "name": "sonos-mass-card",
+  "name": "Sonos Mass Card",
   "render_readme": true,
   "filename": "sonos-mass-card.js",
   "homeassistant": "2024.8.0"
