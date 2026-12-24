@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2020 --outfile=dist/sonos-mass-card.js",
-    "dev": "esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=dist/sonos-mass-card.js --watch"
+    "dev": "esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=dist/sonos-mass-card.js --watch",
+    "test": "node --test test/"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",

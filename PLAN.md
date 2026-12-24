@@ -24,7 +24,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 ## Schritte
 
 - [x] **1. Projekt-Setup** – package.json, tsconfig, esbuild-Build (`dist/sonos-mass-card.js`), minimale Card mit `customCards`-Registrierung
-- [ ] **2. Device-Discovery & Lautsprecher-Auswahl** – media_player über `hass.states` finden, Integration über Entity-Registry zuordnen (Badge Sonos/MA), aktive Player-Auswahl, Config-Filter (entities/exclude/platforms)
+- [x] **2. Device-Discovery & Lautsprecher-Auswahl** – media_player über `hass.states` finden, Integration über Entity-Registry zuordnen (Badge Sonos/MA), aktive Player-Auswahl, Config-Filter (entities/exclude/platforms)
 - [ ] **3. Now Playing & Standard-Steuerung** – Album Art (mit Blur-Backdrop), Titel/Interpret/Album, Play/Pause/Stop, Prev/Next, Volume-Slider + Mute, Shuffle/Repeat, Seekbar mit Positions-Interpolation
 - [ ] **4. Quellen-Browser** – `media_player/browse_media` mit Breadcrumb-Navigation, Thumbnails, Klick spielt Medium über `media_player.play_media`
 - [ ] **5. Gruppierung** – Gruppenmitglieder anzeigen (`group_members`), Player multi-selektieren und joinen, Unjoin einzelner Player/ganzer Gruppe, Service-Erkennung über `hass.services`
