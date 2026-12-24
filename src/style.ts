@@ -16,8 +16,16 @@ export const BASE_CSS = `
     font-size: 16px; font-weight: 600;
     color: var(--primary-text-color);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1; min-width: 0;
   }
-  .header .actions { display: flex; gap: 4px; }
+  .header .actions { display: flex; gap: 4px; align-items: center; flex: none; }
+  .header-badge {
+    flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 1px 5px; border-radius: 4px;
+    background: var(--primary-color); color: var(--text-primary-color, #fff);
+  }
+  .header-badge.ma { background: var(--smc-ma, #8e24aa); }
+  .header-badge.other { background: var(--disabled-text-color); }
   button {
     font: inherit; color: inherit; background: none; border: none;
     cursor: pointer; padding: 0;

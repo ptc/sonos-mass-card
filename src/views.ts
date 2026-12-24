@@ -28,18 +28,22 @@ function renderHeaderActions(entity: HassEntity | undefined, showGroup: boolean,
           </button>` : ''}`;
 }
 
-function renderPlayerSelect(players: PlayerInfo[], selectedId?: string): string {
-  return `<select class="player-select" data-action="player-select" title="Lautsprecher wählen" aria-label="Lautsprecher wählen">
+function renderPlayerSelect(players: PlayerInfo[], selectedId?: string, showBadge = false): string {
+  const selected = players.find((p) => p.entity_id === selectedId);
+  const badge = selected ? platformBadge(selected.platform) : '';
+  const badgeClass = selected?.platform === 'music_assistant' ? 'ma' : selected?.platform === 'sonos' ? '' : 'other';
+  return `${showBadge && badge ? `<span class="badge ${badgeClass} header-badge">${escapeHtml(badge)}</span>` : ''}<select class="player-select" data-action="player-select" title="Lautsprecher wählen" aria-label="Lautsprecher wählen">
     ${players.map((p) => `
       <option value="${escapeHtml(p.entity_id)}" ${p.entity_id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
   </select>`;
 }
 
-export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false): string {
+export function renderHeader(title: string, entity?: HassEntity, showGroup = false, showExtras = false, players?: PlayerInfo[], selectedId?: string): string {
   return `
     <div class="header">
       <div class="title">${escapeHtml(title)}</div>
       <div class="actions">${renderHeaderActions(entity, showGroup, showExtras)}
+        ${players && players.length > 0 ? renderPlayerSelect(players, selectedId, true) : ''}
       </div>
     </div>`;
 }

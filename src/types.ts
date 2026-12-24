@@ -34,4 +34,6 @@ export interface SonosMassCardConfig {
   compact?: boolean;
   /** Show folder browsing in the source browser for Music Assistant players. Default: false */
   browse_folders?: boolean;
+  /** Use a header dropdown for player selection instead of the chips row. Default: false */
+  player_dropdown?: boolean;
 }

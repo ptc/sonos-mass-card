@@ -13,6 +13,7 @@ test('buildConfig: Standardfelder liefern minimale Config', () => {
   const config = buildConfig({
     title: '', platformMode: 'default', platformsText: '',
     hideUnavailable: true, entitiesText: '', excludeText: '', compact: false, browseFolders: false,
+    playerDropdown: false,
   });
   assert.deepEqual(config, { type: 'custom:sonos-mass-card' });
 });
@@ -22,7 +23,7 @@ test('buildConfig: alle Felder', () => {
     title: '  Wohnzimmer  ',
     platformMode: 'custom',
     platformsText: 'sonos, music_assistant',
-    hideUnavailable: false, compact: true, browseFolders: true,
+    hideUnavailable: false, compact: true, browseFolders: true, playerDropdown: true,
     entitiesText: 'media_player.beam, media_player.roam',
     excludeText: 'media_player.tv',
   });
@@ -33,6 +34,7 @@ test('buildConfig: alle Felder', () => {
     hide_unavailable: false,
     compact: true,
     browse_folders: true,
+    player_dropdown: true,
     entities: ['media_player.beam', 'media_player.roam'],
     exclude: ['media_player.tv'],
   });
@@ -42,6 +44,7 @@ test('buildConfig: platformMode all -> platforms: []', () => {
   const config = buildConfig({
     title: '', platformMode: 'all', platformsText: '',
     hideUnavailable: true, entitiesText: '', excludeText: '', compact: false, browseFolders: false,
+    playerDropdown: false,
   });
   assert.deepEqual(config.platforms, []);
 });
@@ -80,4 +83,11 @@ test('buildConfig: browseFolders', () => {
   assert.equal(fields.browseFolders, true);
   assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', browse_folders: true });
   assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).browseFolders, false);
+});
+
+test('buildConfig: playerDropdown', () => {
+  const fields = fieldsFromConfig({ type: 'custom:sonos-mass-card', player_dropdown: true });
+  assert.equal(fields.playerDropdown, true);
+  assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', player_dropdown: true });
+  assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).playerDropdown, false);
 });

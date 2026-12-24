@@ -67,6 +67,10 @@ class SonosMassCardEditor extends HTMLElement {
         <span class="hint">Standard: Bei Music Assistant wird nur die Bibliothek gezeigt (Interpreten, Alben, Playlists, Radio …), keine Ordner.</span>
       </div>
       <div class="row">
+        <label class="check-row"><input type="checkbox" data-field="playerDropdown" ${f.playerDropdown ? 'checked' : ''}/> Player-Auswahl als Dropdown (statt Chips-Leiste)</label>
+        <span class="hint">Nur große Ansicht: Standard ist die Chips-Leiste unter dem Titel. Das Dropdown spart Platz.</span>
+      </div>
+      <div class="row">
         <label for="entities">Entities (optional, kommagetrennt)</label>
         <input id="entities" type="text" data-field="entitiesText" value="${this._escape(f.entitiesText)}" placeholder="media_player.beam, media_player.roam" />
         <span class="hint">Leer = automatische Erkennung aller Media-Player.</span>
@@ -103,6 +107,7 @@ class SonosMassCardEditor extends HTMLElement {
       excludeText: value('excludeText'),
       compact: checked('compact'),
       browseFolders: checked('browseFolders'),
+      playerDropdown: checked('playerDropdown'),
     });
     this._config = config;
     this.dispatchEvent(new CustomEvent('config-changed', {

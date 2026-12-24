@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.4.0';
+const CARD_VERSION = '1.5.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -196,6 +196,7 @@ class SonosMassCard extends HTMLElement {
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
     const extras = this._currentExtras;
     const compact = this._config.compact === true;
+    const useDropdown = this._config.player_dropdown === true;
 
     const backdrop = this._root.getElementById('smc-backdrop');
     if (backdrop) {
@@ -203,8 +204,9 @@ class SonosMassCard extends HTMLElement {
       if (backdrop.style.backgroundImage !== bg) backdrop.style.backgroundImage = bg;
     }
 
-    this._setSection('smc-header', compact ? '' : renderHeader(title, entity, showGroup, extras.length > 0));
-    this._setSection('smc-players', compact ? '' : renderPlayers(this._players, this._selectedEntity));
+    this._setSection('smc-header', compact ? '' : renderHeader(title, entity, showGroup, extras.length > 0,
+      useDropdown ? this._players : undefined, this._selectedEntity));
+    this._setSection('smc-players', (compact || (useDropdown && this._players.length > 0)) ? '' : renderPlayers(this._players, this._selectedEntity));
     this._setSection('smc-np', compact
       ? renderCompact(entity, {
           showGroup,
