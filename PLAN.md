@@ -32,6 +32,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 - [x] **7. Visueller Config-Editor** – `getConfigElement()` für Lovelace-UI-Konfiguration
 - [x] **8. Doku & Release** – README (Installation, YAML-Konfig, Screenshots), `hacs.json`, finaler Build
 - [x] **9. Kompakt-Modus** – `compact: true` konfigurierbar (YAML + Editor-Checkbox). v1.2.1 Layout: kein Titel, keine Seekbar, Player-Dropdown oben rechts neben den Actions, alle Buttons klein (Play 32 px), Cover + Meta + Transport in einer Zeile, Volume + Shuffle/Repeat schlank darunter; 140 px statt 337 px (42 %, per E2E gemessen), Dropdown-Wechsel und konstante Höhe verifiziert
+- [x] **10. Quellen-Umschalter + MA-Bibliotheks-Browser** – Browser öffnet mit genau zwei Quellen (Sonos / Music Assistant) als Umschalter, mit denselben Badges wie die Player-Chips. Sonos öffnet die Sonos-Wurzel unverändert; Music Assistant öffnet eine kuratierte Bibliothek (Interpreten, Alben, Titel, Playlists, Radiosender, Podcasts, Hörbücher) ohne Ordner/Bluetooth – die MA-Integration mischt sonst HA-Medienordner (`media-source://`) und Ordner-Browser in die Wurzel. Player wechselt beim Quellen-Wechsel automatisch zum Ökosystem; Breadcrumb „Quellen“ und Zurück-Button führen zum Umschalter; bei nur einer Quelle direkter Einstieg. Opt-out `browse_folders: true` (YAML + Editor). 13 E2E-Checks grün (`test/e2e/verify-ma-browser.mjs`)
 
 ## Commit-Regel
 

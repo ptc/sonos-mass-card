@@ -7,7 +7,7 @@ import {
   type GroupPanelModel,
 } from './views.ts';
 import { discoverExtras } from './extras.ts';
-import { fetchBrowse, initialBrowserState, type BrowseItem, type BrowsePathEntry, type BrowserState } from './browse.ts';
+import { fetchBrowse, initialBrowserState, curateMaRoot, type BrowseItem, type BrowsePathEntry, type BrowserState } from './browse.ts';
 import {
   canJoin, canUnjoin, computeGroups, groupMemberLists, groupOf, joinPlayers, unjoinPlayer,
 } from './groups.ts';
@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.2.1';
+const CARD_VERSION = '1.3.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -148,6 +148,8 @@ class SonosMassCard extends HTMLElement {
         loading: this._browser.loading,
         error: this._browser.error,
         rootTitle: this._browser.rootTitle,
+        source: this._browser.source,
+        sources: this._browser.sources,
         path: this._browser.path.map((p) => p.id),
         items: this._browser.items.map((i) =>
           [i.media_content_id, i.title, i.thumbnail, i.can_play, i.can_expand, i.media_class]),
@@ -389,18 +391,40 @@ class SonosMassCard extends HTMLElement {
       case 'power':
         await this._call('media_player', entity.state === 'off' ? 'turn_on' : 'turn_off');
         break;
-      case 'browse':
+      case 'browse': {
         this._group.open = false;
         this._extrasOpen = false;
-        this._browser = { ...initialBrowserState(), open: true, loading: true };
-        this._refresh(true);
-        await this._browseFetch();
+        const sources = this._availableSources();
+        this._browser = { ...initialBrowserState(), open: true, sources };
+        if (sources.length === 0) {
+          // Keine Sonos/MA-Player: selected Player direkt browsen (Alter Fallback)
+          this._browser.source = 'direct';
+          this._browser.loading = true;
+          this._refresh(true);
+          await this._browseFetch();
+        } else if (sources.length === 1) {
+          await this._enterSource(sources[0]);
+        } else {
+          this._refresh(true); // Quellen-Umschalter
+        }
+        break;
+      }
+      case 'browse-source':
+        await this._enterSource(target.dataset.source as 'sonos' | 'music_assistant');
+        break;
+      case 'browse-sources':
+        this._showSources();
         break;
       case 'browse-close':
         this._browser = initialBrowserState();
         this._refresh(true);
         break;
       case 'browse-back':
+        if (this._browser.source === null) break; // Umschalter: kein Zurück
+        if (this._browser.path.length === 0) {
+          if (this._browser.source !== 'direct') this._showSources();
+          break;
+        }
         await this._browseGoTo(this._browser.path.length - 2);
         break;
       case 'browse-crumb':
@@ -512,6 +536,44 @@ class SonosMassCard extends HTMLElement {
     this._refresh(true);
   }
 
+  /** Verfügbare Ökosystem-Quellen aus den entdeckten Playern. */
+  private _availableSources(): ('sonos' | 'music_assistant')[] {
+    const platforms = new Set(this._players.map((p) => p.platform));
+    const sources: ('sonos' | 'music_assistant')[] = [];
+    if (platforms.has('sonos')) sources.push('sonos');
+    if (platforms.has('music_assistant')) sources.push('music_assistant');
+    return sources;
+  }
+
+  /** Zurück zum Quellen-Umschalter. */
+  private _showSources(): void {
+    this._browser.source = null;
+    this._browser.path = [];
+    this._browser.items = [];
+    this._browser.error = undefined;
+    this._browser.loading = false;
+    this._browser.rootTitle = 'Quellen';
+    this._refresh(true);
+  }
+
+  /** Quellen-Ebene betreten; wechselt bei Bedarf den aktiven Player zum Ökosystem. */
+  private async _enterSource(source: 'sonos' | 'music_assistant'): Promise<void> {
+    const current = this._selected;
+    if (!current || current.platform !== source) {
+      const targetPlayer = this._players.find((p) => p.platform === source);
+      if (targetPlayer) this._selectedEntity = targetPlayer.entity_id;
+    }
+    this._browser.source = source;
+    this._browser.path = [];
+    this._browser.items = [];
+    this._browser.error = undefined;
+    this._browser.loading = true;
+    this._browser.rootTitle = source === 'sonos' ? 'Sonos' : 'Music Assistant';
+    this._scrollPositions.delete('browse-list');
+    this._refresh(true);
+    await this._browseFetch();
+  }
+
   /** Fetch the current browser level (root when `entry` is undefined). */
   private async _browseFetch(entry?: BrowsePathEntry): Promise<void> {
     if (!this._hass || !this._selectedEntity) return;
@@ -520,8 +582,19 @@ class SonosMassCard extends HTMLElement {
     this._refresh(true);
     try {
       const result = await fetchBrowse(this._hass, this._selectedEntity, entry);
-      if (!entry) this._browser.rootTitle = result.title || 'Quellen';
-      this._browser.items = result.children ?? [];
+      if (!entry) {
+        if (this._browser.source === 'sonos') this._browser.rootTitle = 'Sonos';
+        else if (this._browser.source === 'music_assistant') this._browser.rootTitle = 'Music Assistant';
+        else this._browser.rootTitle = result.title || 'Quellen';
+        // Music Assistant: kuratierter Bibliotheks-Browser statt Ordner-Chaos
+        const isMa = this._browser.source === 'music_assistant'
+          || (this._browser.source === 'direct' && this._selected?.platform === 'music_assistant');
+        this._browser.items = isMa
+          ? curateMaRoot(result.children ?? [], this._config?.browse_folders === true)
+          : (result.children ?? []);
+      } else {
+        this._browser.items = result.children ?? [];
+      }
     } catch (err) {
       this._browser.error = err instanceof Error ? err.message : String(err);
       this._browser.items = [];

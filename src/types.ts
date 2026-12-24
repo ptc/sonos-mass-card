@@ -32,4 +32,6 @@ export interface SonosMassCardConfig {
   names?: Record<string, string>;
   /** Compact layout with roughly half the height. Default: false */
   compact?: boolean;
+  /** Show folder browsing in the source browser for Music Assistant players. Default: false */
+  browse_folders?: boolean;
 }

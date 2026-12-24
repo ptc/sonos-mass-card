@@ -75,6 +75,23 @@
       ],
     };
 
+    // MA-typische Wurzel: Bibliothek + HA-Medienordner + Ordner-Browser + Live-Quelle
+    const maRoot = {
+      title: 'MA Player',
+      children: [
+        { title: 'Artists', media_content_id: 'artists', media_content_type: 'artist', can_play: false, can_expand: true, media_class: 'artist' },
+        { title: 'Media folders', media_content_id: 'media-source://media', media_content_type: 'audio/mpeg', can_play: false, can_expand: true, media_class: 'directory' },
+        { title: 'Music files', media_content_id: 'mass://folder/1', media_content_type: 'folder', can_play: false, can_expand: true, media_class: 'directory' },
+        { title: 'Bluetooth', media_content_id: 'live://bt', media_content_type: 'music', can_play: true, can_expand: false, media_class: 'source' },
+      ],
+    };
+    const maArtists = {
+      title: 'Artists',
+      children: [
+        { title: 'M83', media_content_id: 'library://artist/1', media_content_type: 'artist', can_play: true, can_expand: true, media_class: 'artist' },
+      ],
+    };
+
     window.__serviceCalls = [];
     window.mockHass = {
       states,
@@ -112,9 +129,17 @@
         if (card) card.hass = Object.assign({}, window.mockHass, { states: Object.assign({}, states) });
       },
       callWS: async (msg) => {
+        window.__wsCalls = window.__wsCalls || [];
+        window.__wsCalls.push(msg);
         if (msg.type === 'config/entity_registry/list') return entityRegistry;
         if (msg.type === 'config/device_registry/list') return deviceRegistry;
-        if (msg.type === 'media_player/browse_media') return browseRoot;
+        if (msg.type === 'media_player/browse_media') {
+          if (msg.entity_id === 'media_player.mass') {
+            if (msg.media_content_id === 'artists') return maArtists;
+            return maRoot;
+          }
+          return browseRoot;
+        }
         throw new Error('unexpected WS: ' + msg.type);
       },
     };

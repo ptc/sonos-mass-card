@@ -206,9 +206,40 @@ function browseItemIcon(item: BrowseItem): string {
   return CLASS_ICONS[item.media_class ?? ''] ?? ICONS.music;
 }
 
-/** Sources browser overlay (media_player/browse_media). */
+/** Sources browser overlay: Quellen-Umschalter (Sonos / Music Assistant) + browse_media. */
 export function renderBrowser(b: BrowserState): string {
+  const closeBtn = `<button type="button" class="icon-btn" data-action="browse-close" title="Schließen">${ICONS.close}</button>`;
+
+  /* Quellen-Umschalter: dieselben Badges wie die Player-Chips */
+  if (b.source === null) {
+    const rows = b.sources.map((s) => {
+      const isMa = s === 'music_assistant';
+      return `
+        <div class="browse-item source-row" data-action="browse-source" data-source="${s}">
+          <span class="badge ${isMa ? 'ma' : ''} source-badge">${isMa ? 'MA' : 'Sonos'}</span>
+          <div class="browse-item-text">
+            <div class="browse-item-title">${isMa ? 'Music Assistant' : 'Sonos'}</div>
+            <div class="browse-item-sub">${isMa ? 'Bibliothek: Interpreten, Alben, Playlists, Radio …' : 'Favoriten, Playlists, Line-In, TV …'}</div>
+          </div>
+          <span class="icon-btn">${ICONS.chevronRight}</span>
+        </div>`;
+    }).join('');
+    return `
+      <div class="browser">
+        <div class="browser-header">
+          <div class="browser-title">Quellen</div>
+          ${closeBtn}
+        </div>
+        <div class="browse-list" data-scroll="browse-list">
+          ${rows || '<div class="browse-loading muted">Keine Quellen gefunden.</div>'}
+        </div>
+      </div>`;
+  }
+
   const crumbs = [
+    ...(b.source !== 'direct'
+      ? ['<span class="crumb" data-action="browse-sources">Quellen</span><span class="crumb-sep">›</span>']
+      : []),
     `<span class="crumb" data-action="browse-crumb" data-depth="-1">${escapeHtml(b.rootTitle)}</span>`,
     ...b.path.map((p, i) =>
       `<span class="crumb-sep">›</span><span class="crumb" data-action="browse-crumb" data-depth="${i}">${escapeHtml(p.title)}</span>`),
@@ -237,14 +268,15 @@ export function renderBrowser(b: BrowserState): string {
       </div>`).join('');
   }
 
+  const backDisabled = b.path.length === 0 && b.source === 'direct';
   return `
     <div class="browser">
       <div class="browser-header">
-        <button type="button" class="icon-btn" data-action="browse-back" ${b.path.length === 0 ? 'disabled' : ''} title="Zurück">
+        <button type="button" class="icon-btn" data-action="browse-back" ${backDisabled ? 'disabled' : ''} title="Zurück">
           ${ICONS.chevronLeft}
         </button>
         <div class="browser-title">Quellen</div>
-        <button type="button" class="icon-btn" data-action="browse-close" title="Schließen">${ICONS.close}</button>
+        ${closeBtn}
       </div>
       <div class="crumbs" data-scroll="crumbs">${crumbs}</div>
       <div class="browse-list" data-scroll="browse-list">${list}</div>

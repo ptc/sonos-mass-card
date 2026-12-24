@@ -174,6 +174,10 @@ export const BASE_CSS = `
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .browse-item-sub { font-size: 12px; color: var(--secondary-text-color); }
+  .source-row { padding: 12px 8px; }
+  .source-badge {
+    font-size: 12px; padding: 5px 10px; border-radius: 6px; flex: none;
+  }
   .browse-loading {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     padding: 28px 12px; color: var(--secondary-text-color); font-size: 14px;

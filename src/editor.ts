@@ -63,6 +63,10 @@ class SonosMassCardEditor extends HTMLElement {
         <label class="check-row"><input type="checkbox" data-field="compact" ${f.compact ? 'checked' : ''}/> Kompakt-Modus (ca. halbe Höhe)</label>
       </div>
       <div class="row">
+        <label class="check-row"><input type="checkbox" data-field="browseFolders" ${f.browseFolders ? 'checked' : ''}/> Ordner im Quellen-Browser anzeigen (Music Assistant)</label>
+        <span class="hint">Standard: Bei Music Assistant wird nur die Bibliothek gezeigt (Interpreten, Alben, Playlists, Radio …), keine Ordner.</span>
+      </div>
+      <div class="row">
         <label for="entities">Entities (optional, kommagetrennt)</label>
         <input id="entities" type="text" data-field="entitiesText" value="${this._escape(f.entitiesText)}" placeholder="media_player.beam, media_player.roam" />
         <span class="hint">Leer = automatische Erkennung aller Media-Player.</span>
@@ -98,6 +102,7 @@ class SonosMassCardEditor extends HTMLElement {
       entitiesText: value('entitiesText'),
       excludeText: value('excludeText'),
       compact: checked('compact'),
+      browseFolders: checked('browseFolders'),
     });
     this._config = config;
     this.dispatchEvent(new CustomEvent('config-changed', {

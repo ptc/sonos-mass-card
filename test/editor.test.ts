@@ -12,7 +12,7 @@ test('parseList', () => {
 test('buildConfig: Standardfelder liefern minimale Config', () => {
   const config = buildConfig({
     title: '', platformMode: 'default', platformsText: '',
-    hideUnavailable: true, entitiesText: '', excludeText: '', compact: false,
+    hideUnavailable: true, entitiesText: '', excludeText: '', compact: false, browseFolders: false,
   });
   assert.deepEqual(config, { type: 'custom:sonos-mass-card' });
 });
@@ -22,7 +22,7 @@ test('buildConfig: alle Felder', () => {
     title: '  Wohnzimmer  ',
     platformMode: 'custom',
     platformsText: 'sonos, music_assistant',
-    hideUnavailable: false, compact: true,
+    hideUnavailable: false, compact: true, browseFolders: true,
     entitiesText: 'media_player.beam, media_player.roam',
     excludeText: 'media_player.tv',
   });
@@ -32,6 +32,7 @@ test('buildConfig: alle Felder', () => {
     platforms: ['sonos', 'music_assistant'],
     hide_unavailable: false,
     compact: true,
+    browse_folders: true,
     entities: ['media_player.beam', 'media_player.roam'],
     exclude: ['media_player.tv'],
   });
@@ -40,7 +41,7 @@ test('buildConfig: alle Felder', () => {
 test('buildConfig: platformMode all -> platforms: []', () => {
   const config = buildConfig({
     title: '', platformMode: 'all', platformsText: '',
-    hideUnavailable: true, entitiesText: '', excludeText: '', compact: false,
+    hideUnavailable: true, entitiesText: '', excludeText: '', compact: false, browseFolders: false,
   });
   assert.deepEqual(config.platforms, []);
 });
@@ -72,4 +73,11 @@ test('fieldsFromConfig: compact Rundreise', () => {
   assert.equal(fields.compact, true);
   assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', compact: true });
   assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).compact, false);
+});
+
+test('buildConfig: browseFolders', () => {
+  const fields = fieldsFromConfig({ type: 'custom:sonos-mass-card', browse_folders: true });
+  assert.equal(fields.browseFolders, true);
+  assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', browse_folders: true });
+  assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).browseFolders, false);
 });

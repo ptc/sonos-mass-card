@@ -25,10 +25,47 @@ export interface BrowserState {
   rootTitle: string;
   path: BrowsePathEntry[];
   items: BrowseItem[];
+  /** null = Quellen-Umschalter, 'direct' =.selected Player direkt browsen */
+  source: 'sonos' | 'music_assistant' | 'direct' | null;
+  /** Verfügbare Ökosystem-Quellen (für den Umschalter) */
+  sources: ('sonos' | 'music_assistant')[];
 }
 
 export function initialBrowserState(): BrowserState {
-  return { open: false, loading: false, rootTitle: 'Quellen', path: [], items: [] };
+  return { open: false, loading: false, rootTitle: 'Quellen', path: [], items: [], source: null, sources: [] };
+}
+
+/**
+ * Music Assistant library categories. The MA integration dispatches browsing
+ * by media_content_id, so these IDs route to the proper library listings
+ * (artists/albums/tracks/playlists/radio/podcasts/audiobooks) on any HA version.
+ */
+export const MA_LIBRARY: { id: string; type: string; title: string; mediaClass: string }[] = [
+  { id: 'artists', type: 'artist', title: 'Interpreten', mediaClass: 'artist' },
+  { id: 'albums', type: 'album', title: 'Alben', mediaClass: 'album' },
+  { id: 'tracks', type: 'track', title: 'Titel', mediaClass: 'track' },
+  { id: 'playlists', type: 'playlist', title: 'Playlists', mediaClass: 'playlist' },
+  { id: 'radio', type: 'radio', title: 'Radiosender', mediaClass: 'music' },
+  { id: 'podcasts', type: 'podcast', title: 'Podcasts', mediaClass: 'podcast' },
+  { id: 'audiobooks', type: 'audiobook', title: 'Hörbücher', mediaClass: 'directory' },
+];
+
+/**
+ * Kuratierte Wurzel für Music Assistant: genau die Bibliotheks-Kategorien
+ * (deutsch betitelt, funktioniert auf jeder HA-Version) – keine Ordner,
+ * keine Live-Quellen. Mit `showFolders: true` wird die rohe Wurzel returned.
+ */
+export function curateMaRoot(items: BrowseItem[], showFolders: boolean): BrowseItem[] {
+  if (showFolders) return items;
+  return MA_LIBRARY.map((e) => ({
+    title: e.title,
+    media_class: e.mediaClass,
+    media_content_id: e.id,
+    media_content_type: e.type,
+    can_play: false,
+    can_expand: true,
+    thumbnail: null,
+  }));
 }
 
 /**
