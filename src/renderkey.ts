@@ -33,7 +33,7 @@ export function entityKeyData(entity: HassEntity | undefined): RenderKeyEntity |
     mediaArtist: a.media_artist,
     mediaAlbum: a.media_album_name,
     source: a.app_name ?? a.source,
-    picture: a.entity_picture,
+    picture: a.entity_picture_local ?? a.entity_picture,
     volume: a.volume_level,
     muted: a.is_volume_muted,
     shuffle: a.shuffle,

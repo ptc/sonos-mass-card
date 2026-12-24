@@ -52,6 +52,15 @@ const selected = await page.evaluate(() => {
 });
 console.log(selected === 'media_player.mass' ? '🟢 Player auf MA umgeschaltet' : `🟡 Aktiver Player: ${selected}`);
 
+// Album Art: MA-Player nutzt entity_picture_local (same-origin Proxy) statt externer URL
+const artSrc = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  return card.shadowRoot.querySelector('img.artwork')?.getAttribute('src');
+});
+console.log(artSrc === '/api/media_player_proxy/media_player.mass?token=token123&cache=cache456'
+  ? '🟢 Album Art nutzt entity_picture_local (funktioniert auch bei HTTPS)'
+  : `🔴 Album Art falsch: ${artSrc}`);
+
 // 3) Interpreten öffnen
 await page.click('.browse-item:has-text("Interpreten")');
 await page.waitForTimeout(500);

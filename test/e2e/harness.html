@@ -46,7 +46,12 @@
       'media_player.roam': mp('media_player.roam', 'Roam', 'paused', {
         group_members: ['media_player.beam', 'media_player.roam'],
       }),
-      'media_player.mass': mp('media_player.mass', 'MA Player', 'idle', {}),
+      'media_player.mass': mp('media_player.mass', 'MA Player', 'idle', {
+        entity_picture: 'http://192.168.1.3:8095/imageproxy/abc123?size=0&fmt=jpg',
+        entity_picture_local: '/api/media_player_proxy/media_player.mass?token=token123&cache=cache456',
+        media_title: 'MA Track',
+        media_artist: 'MA Artist',
+      }),
       'media_player.messy': mp('media_player.messy', 'Schlafzimmer Sonos Lampe Schlafzimmer', 'idle', {}),
       'switch.beam_night_sound': { entity_id: 'switch.beam_night_sound', state: 'on', last_changed: '', last_updated: '', attributes: { friendly_name: 'Beam Night sound' } },
       'number.beam_bass': { entity_id: 'number.beam_bass', state: '0', last_changed: '', last_updated: '', attributes: { friendly_name: 'Beam Bass', min: -10, max: 10, step: 1 } },

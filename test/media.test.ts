@@ -56,3 +56,19 @@ test('artworkUrl / mediaDuration', () => {
   assert.equal(mediaDuration(entity('playing', { media_duration: 213 })), 213);
   assert.equal(mediaDuration(entity('playing', {})), 0);
 });
+
+test('artworkUrl bevorzugt entity_picture_local (MA-Proxy-URL)', () => {
+  const e = entity('playing', {
+    entity_picture: 'http://192.168.1.3:8095/imageproxy/abc?size=0&fmt=jpg',
+    entity_picture_local: '/api/media_player_proxy/media_player.x?token=abc123&cache=def456',
+  });
+  assert.equal(artworkUrl(e), '/api/media_player_proxy/media_player.x?token=abc123&cache=def456');
+});
+
+test('artworkUrl Fallback auf entity_picture ohne lokale Variante', () => {
+  const e = entity('playing', { entity_picture: 'http://192.168.1.3:8095/imageproxy/abc' });
+  assert.equal(artworkUrl(e), 'http://192.168.1.3:8095/imageproxy/abc');
+  const empty = entity('playing', { entity_picture: '/api/image.jpg', entity_picture_local: '' });
+  assert.equal(artworkUrl(empty), '/api/image.jpg');
+  assert.equal(artworkUrl(undefined), undefined);
+});

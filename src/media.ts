@@ -67,8 +67,19 @@ export function nextRepeatMode(current: string | undefined): RepeatMode {
   }
 }
 
-/** Resolve the artwork URL; relative URLs are returned as-is (same origin as HA). */
+/**
+ * Resolve the artwork URL. Prefers `entity_picture_local` – HA generates this
+ * same-origin proxy URL (with token + cache buster) for remote pictures like
+ * the Music Assistant imageproxy. Absolute external URLs (http://192.168.x.x:8095)
+ * are blocked by browsers on HTTPS pages (mixed content) or unreachable remotely,
+ * which is why MA players showed no cover while Sonos players (whose
+ * entity_picture already is a proxy URL) worked.
+ */
 export function artworkUrl(entity: HassEntity | undefined): string | undefined {
-  const picture = entity?.attributes?.entity_picture;
+  if (!entity) return undefined;
+  const attrs = entity.attributes ?? {};
+  const local = attrs.entity_picture_local;
+  if (typeof local === 'string' && local.length > 0) return local;
+  const picture = attrs.entity_picture;
   return typeof picture === 'string' && picture.length > 0 ? picture : undefined;
 }

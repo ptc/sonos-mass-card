@@ -1,7 +1,7 @@
 import type { Hass, HassEntity, SonosMassCardConfig } from './types.ts';
 import { discoverPlayers, loadRegistry, cleanName, type PlayerInfo, type Registry } from './ha.ts';
 import { BASE_CSS } from './style.ts';
-import { currentPosition, formatTime, nextRepeatMode } from './media.ts';
+import { currentPosition, formatTime, nextRepeatMode, artworkUrl } from './media.ts';
 import {
   renderBrowser, renderExtrasPanel, renderGroupPanel, renderHeader, renderNowPlaying, renderPlayers,
   type GroupPanelModel,
@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.3.0';
+const CARD_VERSION = '1.3.1';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -192,7 +192,7 @@ class SonosMassCard extends HTMLElement {
     const pageScrollY = window.scrollY;
     const title = this._config.title ?? 'Musik';
     const entity = this._selectedState;
-    const art = entity?.attributes?.entity_picture as string | undefined;
+    const art = artworkUrl(entity);
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
     const extras = this._currentExtras;
     const compact = this._config.compact === true;
