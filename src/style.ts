@@ -10,7 +10,7 @@ export const BASE_CSS = `
   }
   .header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; margin-bottom: 10px;
+    gap: 8px; margin-bottom: 6px;
   }
   .header .title {
     font-size: 16px; font-weight: 600;
@@ -53,7 +53,7 @@ export const BASE_CSS = `
   .players-nav svg { width: 16px; height: 16px; fill: currentColor; }
   .players-nav[hidden] { display: none; }
   .players {
-    display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px;
+    display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px;
     scrollbar-width: thin; overscroll-behavior-x: contain;
   }
   .players::-webkit-scrollbar { height: 6px; }
@@ -98,7 +98,7 @@ export const BASE_CSS = `
     opacity: var(--smc-backdrop-opacity, 0.32);
   }
   .card-content { position: relative; z-index: 1; }
-  .np-main { display: flex; gap: 14px; align-items: center; margin: 2px 0 12px; }
+  .np-main { display: flex; gap: 14px; align-items: center; margin: 0 0 8px; }
   .artwork {
     width: 84px; height: 84px; flex: none;
     border-radius: 12px; object-fit: cover;
@@ -124,7 +124,7 @@ export const BASE_CSS = `
   }
 
   .seek-row, .volume-row {
-    display: flex; align-items: center; gap: 10px; margin: 6px 0;
+    display: flex; align-items: center; gap: 10px; margin: 4px 0;
   }
   .seek-row.seek-disabled { opacity: 0.35; }
   .seek-row.seek-disabled input { cursor: default; }
@@ -135,7 +135,7 @@ export const BASE_CSS = `
 
   .controls {
     display: flex; align-items: center; justify-content: space-between;
-    max-width: 340px; margin: 10px auto 6px;
+    max-width: 340px; margin: 6px auto 4px;
   }
   .controls .icon-btn { width: 44px; height: 44px; }
   .controls .icon-btn svg { width: 24px; height: 24px; }

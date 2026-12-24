@@ -40,6 +40,7 @@ Build via esbuild zu einer einzigen, leichtgewichtigen JS-Datei.
 - [x] **1.6.1 – Veröffentlichung vorbereiten** – Umbenennung in „Sonos Mass Card" (Card-Picker, hacs.json, README), kurze englische README mit Screenshot, HA-Installationsanleitung und Trademark-Hinweis (Sonos ist eine Marke der Sonos, Inc., kein Verbindung/Endorsement). Publish-Review: src/ frei von IPs/Tokens/TODOs, Bundle sauber, .gitignore vollständig, LICENSE (MIT) + package.json `license` ergänzt; echte Instanz-IP in Tests anonymisiert (10.0.0.99). Erledigt in 1.6.2: `documentationURL` → `https://github.com/ptc/sonos-mass-card`
 - [x] **1.6.2 – Repo-URL angeglichen** – `documentationURL` im Card-Picker auf `https://github.com/ptc/sonos-mass-card` umgestellt (Repo heißt jetzt sonos-mass-card)
 - [x] **1.6.3 – Karten-Innenränder auf 1/3 reduziert** – `ha-card`-Padding von `14px 16px 16px` auf `5px` verkleinert (≈1/3); Kompakt-Modus unverändert (Überschreibt Padding bereits mit `:host(.compact) ha-card { padding: 0 }`, Cover bleibt randlos). Normale Ansicht wird dadurch ca. 20 px niedriger
+- [x] **1.6.4 – Höhe der großen Ansicht optimiert** – Vertikale Abstände gestrafft (Button-Größen unverändert): Header `margin-bottom` 10→6 px, Player-Leiste `padding-bottom` 10→6 px, `.np-main` `margin` 2/12→0/8 px, Seek-/Volume-Zeilen `margin` 6→4 px, `.controls` `margin` 10/6→6/4 px. Höhe 311→289 px (E2E gemessen), Kompakt-Modus unverändert 120 px
 
 ## Commit-Regel
 
