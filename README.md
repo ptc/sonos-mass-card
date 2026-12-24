@@ -18,9 +18,11 @@ per CSS-Variablen an jedes Home-Assistant-Theme anpasst.
   automatisch als Schalter/Regler/Auswahl: Nachtmodus, Surround an/aus, Sprachverbesserung, Loudness,
   Subwoofer, Crossfade, Bass/Höhen/Balance, Audio-Verzögerung … (nur wenn das Gerät es unterstützt)
 - **Visueller Config-Editor** – Konfiguration direkt in der Lovelace-Karten-UI
-- **Kompakt-Modus** – `compact: true` halbiert die Kartenhöhe (im Test: 171 px statt 337 px):
-  Cover und Transport-Steuerung in einer Zeile, schlanke Seekbar, Lautstärke + Shuffle/Repeat
-  in einer zweiten Zeile. Normal- und Kompakt-Karten können parallel im selben Dashboard liegen.
+- **Kompakt-Modus** – `compact: true` reduziert die Kartenhöhe auf ~40 % (im Test: 140 px statt 337 px):
+  kein Titel, keine Fortschrittsanzeige, **Player-Auswahl als Dropdown oben rechts** neben den
+  Action-Buttons, alle Transport-Buttons klein (auch Play), Cover + Titel/Interpret in einer Zeile,
+  Lautstärke + Shuffle/Repeat in einer schlanken Zeile darunter. Normal- und Kompakt-Karten
+  können parallel im selben Dashboard liegen.
 
 ## Installation
 

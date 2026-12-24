@@ -1,4 +1,4 @@
-/** Misst die Card-Höhe im Normal- vs. Kompakt-Modus und prüft die Funktion im Kompakt-Modus. */
+/** Verifiziert das Kompakt-Layout: kein Titel, keine Seekbar, Dropdown, kleine Buttons, Höhe. */
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,41 +12,61 @@ await page.waitForTimeout(300);
 
 const heightNormal = await page.evaluate(() => document.getElementById('card').offsetHeight);
 
-// Auf Kompakt umschalten
 await page.evaluate(() => {
   const card = document.getElementById('card');
   card.setConfig({ type: 'custom:sonos-mass-card', title: 'Test', compact: true });
 });
 await page.waitForTimeout(400);
+
 const heightCompact = await page.evaluate(() => document.getElementById('card').offsetHeight);
+console.log(`Höhe normal: ${heightNormal}px, kompakt: ${heightCompact}px (${Math.round(heightCompact / heightNormal * 100)}%)`);
 
-const ratio = heightCompact / heightNormal;
-console.log(`Höhe normal: ${heightNormal}px, kompakt: ${heightCompact}px (${Math.round(ratio * 100)}%)`);
-console.log(ratio <= 0.6 ? '🟢 Kompakt-Modus erreicht Zielhöhe (<= 60%)' : '🟡 Noch zu hoch – CSS nachjustieren');
+const checks = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  const root = card.shadowRoot;
+  const play = root.querySelector('[data-action="play-pause"]');
+  return {
+    titleAbsent: !root.querySelector('.header .title'),
+    seekAbsent: !root.getElementById('smc-seek'),
+    chipsAbsent: !root.querySelector('.player-chip'),
+    dropdownPresent: !!root.querySelector('.player-select'),
+    dropdownOptions: root.querySelectorAll('.player-select option').length,
+    playButtonHeight: play ? play.getBoundingClientRect().height : -1,
+    volumePresent: !!root.getElementById('smc-vol'),
+  };
+});
+console.log(checks.titleAbsent ? '🟢 Titel im Kompakt-Modus entfernt' : '🔴 Titel noch vorhanden');
+console.log(checks.seekAbsent ? '🟢 Fortschrittsanzeige entfernt' : '🔴 Seekbar noch vorhanden');
+console.log(checks.chipsAbsent ? '🟢 Chips-Leiste entfernt' : '🔴 Chips noch vorhanden');
+console.log(checks.dropdownPresent && checks.dropdownOptions >= 3
+  ? `🟢 Player-Dropdown vorhanden (${checks.dropdownOptions} Optionen)`
+  : '🔴 Dropdown fehlt');
+console.log(checks.playButtonHeight > 0 && checks.playButtonHeight <= 34
+  ? `🟢 Play-Button klein (${checks.playButtonHeight}px)`
+  : `🔴 Play-Button zu groß: ${checks.playButtonHeight}px`);
+console.log(checks.volumePresent ? '🟢 Volume-Slider vorhanden' : '🔴 Volume-Slider fehlt');
 
-// Funktion im Kompakt-Modus: Play/Pause und Volume müssen weiterhin gehen
+// Dropdown: Player wechseln -> nächste Aktion muss den neuen Player targeten
+await page.selectOption('.player-select', 'media_player.roam');
+await page.waitForTimeout(400);
 await page.click('[data-action="play-pause"]');
 await page.waitForTimeout(300);
-const calls = await page.evaluate(() => window.__serviceCalls.map((c) => c.service));
-console.log(calls.includes('media_pause') || calls.includes('media_play')
-  ? '🟢 Play/Pause funktioniert im Kompakt-Modus'
-  : '🔴 Play/Pause im Kompakt-Modus FEHLER: ' + JSON.stringify(calls));
+const lastCall = await page.evaluate(() => window.__serviceCalls[window.__serviceCalls.length - 1]);
+console.log(lastCall?.target?.entity_id === 'media_player.roam'
+  ? '🟢 Dropdown-Wechsel funktioniert (Aktion targetet media_player.roam)'
+  : '🔴 Dropdown-Wechsel FEHLER: ' + JSON.stringify(lastCall));
 
-const hasVolume = await page.evaluate(() => !!document.getElementById('card').shadowRoot.getElementById('smc-vol'));
-const hasSeek = await page.evaluate(() => !!document.getElementById('card').shadowRoot.getElementById('smc-seek'));
-console.log(hasVolume && hasSeek ? '🟢 Volume- und Seek-Slider vorhanden' : `🔴 Slider fehlen (vol=${hasVolume}, seek=${hasSeek})`);
-
-// Höhe muss auch im Kompakt-Modus bei Radio konstant bleiben
+// Höhe konstant bei Duration-Wechsel (keine Seekbar mehr)
 await page.evaluate(() => {
   const states = window.mockHass.states;
-  states['media_player.beam'].attributes.media_duration = 0;
+  states['media_player.roam'].attributes.media_duration = 0;
   const card = document.getElementById('card');
   card.hass = Object.assign({}, window.mockHass, { states: Object.assign({}, states) });
 });
 await page.waitForTimeout(400);
-const heightCompactRadio = await page.evaluate(() => document.getElementById('card').offsetHeight);
-console.log(heightCompactRadio === heightCompact
-  ? `🟢 Höhe im Kompakt-Modus konstant (${heightCompact}px)`
-  : `🔴 Höhen-Sprung im Kompakt-Modus: ${heightCompact} -> ${heightCompactRadio}`);
+const heightAfter = await page.evaluate(() => document.getElementById('card').offsetHeight);
+console.log(heightAfter === heightCompact
+  ? `🟢 Höhe konstant (${heightCompact}px)`
+  : `🔴 Höhen-Sprung: ${heightCompact} -> ${heightAfter}`);
 
 await browser.close();

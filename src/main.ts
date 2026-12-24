@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.2.0';
+const CARD_VERSION = '1.2.1';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -193,6 +193,7 @@ class SonosMassCard extends HTMLElement {
     const art = entity?.attributes?.entity_picture as string | undefined;
     const showGroup = this._players.length > 1 && (canJoin(this._hass, entity) || canUnjoin(this._hass, entity));
     const extras = this._currentExtras;
+    const compact = this._config.compact === true;
 
     const backdrop = this._root.getElementById('smc-backdrop');
     if (backdrop) {
@@ -200,9 +201,10 @@ class SonosMassCard extends HTMLElement {
       if (backdrop.style.backgroundImage !== bg) backdrop.style.backgroundImage = bg;
     }
 
-    this._setSection('smc-header', renderHeader(title, entity, showGroup, extras.length > 0));
-    this._setSection('smc-players', renderPlayers(this._players, this._selectedEntity));
-    this._setSection('smc-np', renderNowPlaying(entity, this._config.compact === true));
+    this._setSection('smc-header', renderHeader(title, entity, showGroup, extras.length > 0,
+      compact ? { players: this._players, selectedId: this._selectedEntity } : undefined));
+    this._setSection('smc-players', compact ? '' : renderPlayers(this._players, this._selectedEntity));
+    this._setSection('smc-np', renderNowPlaying(entity, compact));
     this._setSection('smc-panel',
       this._browser.open ? renderBrowser(this._browser)
       : this._group.open ? renderGroupPanel(this._groupModel())
@@ -580,6 +582,15 @@ class SonosMassCard extends HTMLElement {
     const action = target.dataset?.action;
     if (action === 'group-leader') {
       this._group.leader = target.value;
+      this._refresh(true);
+      return;
+    }
+    if (action === 'player-select') {
+      // Kompakt-Modus: Player-Wechsel über das Dropdown im Header
+      this._selectedEntity = target.value;
+      this._browser = initialBrowserState();
+      this._group.open = false;
+      this._extrasOpen = false;
       this._refresh(true);
       return;
     }

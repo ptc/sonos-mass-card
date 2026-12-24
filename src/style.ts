@@ -258,33 +258,35 @@ export const BASE_CSS = `
   .toggle.on { background: var(--primary-color); border-color: transparent; }
   .toggle.on .knob { transform: translateX(18px); background: #fff; opacity: 1; }
 
-  /* -------------------- Kompakt-Modus (ca. halbe Höhe) -------------------- */
-  :host(.compact) ha-card { padding: 6px 12px 8px; }
-  :host(.compact) .header { margin-bottom: 2px; }
-  :host(.compact) .header .title { font-size: 14px; }
-  :host(.compact) .header .icon-btn { width: 28px; height: 28px; }
-  :host(.compact) .header .icon-btn svg { width: 16px; height: 16px; }
-  :host(.compact) .players { padding: 0 0 4px; }
-  :host(.compact) .player-chip { padding: 2px 10px; font-size: 12px; border-radius: 12px; gap: 5px; }
-  :host(.compact) .players-nav { width: 22px; height: 22px; }
-  :host(.compact) .np-main { margin: 0 0 2px; gap: 10px; }
-  :host(.compact) .artwork { width: 44px; height: 44px; border-radius: 8px; }
-  :host(.compact) .artwork-placeholder svg { width: 22px; height: 22px; }
-  :host(.compact) .np-title { font-size: 14px; }
-  :host(.compact) .np-artist { font-size: 12px; }
+  /* -------------------- Kompakt-Modus --------------------
+     Kein Titel, keine Seekbar, Player als Dropdown oben rechts,
+     alle Buttons klein (auch Play). */
+  :host(.compact) ha-card { padding: 8px 12px; }
+  :host(.compact) .header-compact { justify-content: flex-end; margin-bottom: 6px; }
+  :host(.compact) .header .icon-btn { width: 26px; height: 26px; }
+  :host(.compact) .header .icon-btn svg { width: 15px; height: 15px; }
+  :host(.compact) .header .actions { gap: 2px; align-items: center; }
+  .player-select {
+    font: inherit; font-size: 12px; max-width: 132px;
+    padding: 4px 6px; border-radius: 8px; margin-left: 4px;
+    border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+    background: var(--secondary-background-color); color: var(--primary-text-color);
+    text-overflow: ellipsis; cursor: pointer;
+  }
+  :host(.compact) .np-main { margin: 0 0 6px; gap: 10px; }
+  :host(.compact) .artwork { width: 42px; height: 42px; border-radius: 8px; }
+  :host(.compact) .artwork-placeholder svg { width: 20px; height: 20px; }
+  :host(.compact) .np-title { font-size: 13px; }
+  :host(.compact) .np-artist { font-size: 11px; }
 
   .np-compact .np-transport { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-  .np-compact .np-transport .icon-btn { width: 34px; height: 34px; }
-  .np-compact .np-transport .icon-btn svg { width: 19px; height: 19px; }
-  .np-compact .np-transport .play-btn { width: 42px; height: 42px; }
-  .np-compact .np-transport .play-btn svg { width: 22px; height: 22px; }
-  .np-compact .seek-row { margin: 0 0 2px; gap: 6px; }
-  .np-compact .seek-row input[type="range"] { height: 3px; }
-  .np-compact .seek-row .time { display: none; }
+  .np-compact .np-transport .icon-btn { width: 28px; height: 28px; }
+  .np-compact .np-transport .icon-btn svg { width: 15px; height: 15px; }
+  .np-compact .np-transport .play-btn { width: 32px; height: 32px; }
+  .np-compact .np-transport .play-btn svg { width: 17px; height: 17px; }
   .np-compact .np-bottom { display: flex; align-items: center; gap: 8px; }
-  .np-compact .np-bottom .icon-btn { width: 26px; height: 26px; }
-  .np-compact .np-bottom .icon-btn svg { width: 16px; height: 16px; }
+  .np-compact .np-bottom .icon-btn { width: 24px; height: 24px; }
+  .np-compact .np-bottom .icon-btn svg { width: 14px; height: 14px; }
   .np-compact .np-bottom input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--primary-color); height: 3px; cursor: pointer; }
-  .np-compact .np-bottom .time { font-size: 10px; min-width: 30px; }
   .np-compact .np-end { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 `;
