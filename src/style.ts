@@ -111,8 +111,10 @@ export const BASE_CSS = `
     display: flex; align-items: center; justify-content: space-between;
     max-width: 340px; margin: 10px auto 6px;
   }
+  .controls .icon-btn { width: 44px; height: 44px; }
+  .controls .icon-btn svg { width: 24px; height: 24px; }
   .play-btn {
-    width: 54px; height: 54px;
+    width: 56px; height: 56px;
     background: var(--primary-color); color: var(--text-primary-color, #fff);
   }
   .play-btn:hover { background: var(--primary-color); filter: brightness(1.1); color: var(--text-primary-color, #fff); }
