@@ -10,7 +10,7 @@ export const BASE_CSS = `
   }
   .header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; margin-bottom: 6px;
+    gap: 8px; margin-bottom: 4px;
   }
   .header .title {
     font-size: 16px; font-weight: 600;
@@ -66,7 +66,7 @@ export const BASE_CSS = `
   .filter-badge.ma.active { background: var(--smc-ma, #8e24aa); color: var(--text-primary-color, #fff); }
   .filter-badge.other.active { background: var(--disabled-text-color); color: var(--text-primary-color, #fff); }
   .players {
-    display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px;
+    display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px;
     scrollbar-width: thin; overscroll-behavior-x: contain;
   }
   .players::-webkit-scrollbar { height: 6px; }
@@ -111,9 +111,9 @@ export const BASE_CSS = `
     opacity: var(--smc-backdrop-opacity, 0.32);
   }
   .card-content { position: relative; z-index: 1; }
-  .np-main { display: flex; gap: 14px; align-items: center; margin: 0 0 8px; }
+  .np-main { display: flex; gap: 14px; align-items: center; margin: 0 0 6px; }
   .artwork {
-    width: 84px; height: 84px; flex: none;
+    width: 72px; height: 72px; flex: none;
     border-radius: 12px; object-fit: cover;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     background: var(--secondary-background-color);
@@ -137,8 +137,9 @@ export const BASE_CSS = `
   }
 
   .seek-row, .volume-row {
-    display: flex; align-items: center; gap: 10px; margin: 4px 0;
+    display: flex; align-items: center; gap: 10px; margin: 3px 0;
   }
+  .volume-row { margin-bottom: 0; }
   .seek-row.seek-disabled { opacity: 0.35; }
   .seek-row.seek-disabled input { cursor: default; }
   .seek-row input[type="range"], .volume-row input[type="range"] {
@@ -148,7 +149,7 @@ export const BASE_CSS = `
 
   .controls {
     display: flex; align-items: center; justify-content: space-between;
-    max-width: 340px; margin: 6px auto 4px;
+    max-width: 340px; margin: 4px auto 2px;
   }
   .controls .icon-btn { width: 44px; height: 44px; }
   .controls .icon-btn svg { width: 24px; height: 24px; }
