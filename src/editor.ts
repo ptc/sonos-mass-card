@@ -57,6 +57,10 @@ class SonosMassCardEditor extends HTMLElement {
         <span class="hint">Nur große Ansicht: Titel im Kopfbereich ein- oder ausblenden.</span>
       </div>
       <div class="row">
+        <label class="check-row"><input type="checkbox" data-field="backdrop" ${f.backdrop ? 'checked' : ''}/> Blur-Hintergrund anzeigen</label>
+        <span class="hint">Weicher, unscharfer Hintergrund aus dem aktuellen Cover.</span>
+      </div>
+      <div class="row">
         <label>Plattformen</label>
         <label class="radio-row"><input type="radio" name="platformMode" value="default" ${f.platformMode === 'default' ? 'checked' : ''}/> Nur Sonos &amp; Music Assistant (Standard)</label>
         <label class="radio-row"><input type="radio" name="platformMode" value="all" ${f.platformMode === 'all' ? 'checked' : ''}/> Alle Medienplayer</label>
@@ -109,6 +113,7 @@ class SonosMassCardEditor extends HTMLElement {
     const config = buildConfig({
       title: value('title'),
       showTitle: checked('showTitle'),
+      backdrop: checked('backdrop'),
       platformMode,
       platformsText: value('platformsText'),
       hideUnavailable: checked('hideUnavailable'),

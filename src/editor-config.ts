@@ -3,6 +3,7 @@ import type { SonosMassCardConfig } from './types.ts';
 export interface EditorFields {
   title: string;
   showTitle: boolean;
+  backdrop: boolean;
   platformMode: 'default' | 'all' | 'custom';
   platformsText: string;
   hideUnavailable: boolean;
@@ -37,6 +38,7 @@ export function buildConfig(fields: EditorFields, base?: SonosMassCardConfig): S
   const title = fields.title.trim();
   if (title) config.title = title; else delete config.title;
   if (!fields.showTitle) config.show_title = false; else delete config.show_title;
+  if (!fields.backdrop) config.backdrop = false; else delete config.backdrop;
   if (fields.platformMode === 'all') {
     config.platforms = [];
   } else if (fields.platformMode === 'custom') {
@@ -65,6 +67,7 @@ export function fieldsFromConfig(config: SonosMassCardConfig): EditorFields {
   return {
     title: config.title ?? '',
     showTitle: config.show_title !== false,
+    backdrop: config.backdrop !== false,
     platformMode,
     platformsText: (config.platforms ?? []).join(', '),
     hideUnavailable: config.hide_unavailable !== false,

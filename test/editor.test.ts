@@ -11,7 +11,7 @@ test('parseList', () => {
 
 test('buildConfig: Standardfelder liefern minimale Config', () => {
   const config = buildConfig({
-    title: '', showTitle: true, platformMode: 'default', platformsText: '',
+    title: '', showTitle: true, backdrop: true, platformMode: 'default', platformsText: '',
     hideUnavailable: true, entitiesText: '', excludeText: '', compact: false, browseFolders: false,
     playerDropdown: false,
   });
@@ -22,6 +22,7 @@ test('buildConfig: alle Felder', () => {
   const config = buildConfig({
     title: '  Wohnzimmer  ',
     showTitle: false,
+    backdrop: false,
     platformMode: 'custom',
     platformsText: 'sonos, music_assistant',
     hideUnavailable: false, compact: true, browseFolders: true, playerDropdown: true,
@@ -32,6 +33,7 @@ test('buildConfig: alle Felder', () => {
     type: 'custom:sonos-mass-card',
     title: 'Wohnzimmer',
     show_title: false,
+    backdrop: false,
     platforms: ['sonos', 'music_assistant'],
     hide_unavailable: false,
     compact: true,
@@ -44,7 +46,7 @@ test('buildConfig: alle Felder', () => {
 
 test('buildConfig: platformMode all -> platforms: []', () => {
   const config = buildConfig({
-    title: '', showTitle: true, platformMode: 'all', platformsText: '',
+    title: '', showTitle: true, backdrop: true, platformMode: 'all', platformsText: '',
     hideUnavailable: true, entitiesText: '', excludeText: '', compact: false, browseFolders: false,
     playerDropdown: false,
   });
@@ -99,6 +101,13 @@ test('buildConfig: showTitle', () => {
   assert.equal(fields.showTitle, false);
   assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', show_title: false });
   assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).showTitle, true);
+});
+
+test('buildConfig: backdrop', () => {
+  const fields = fieldsFromConfig({ type: 'custom:sonos-mass-card', backdrop: false });
+  assert.equal(fields.backdrop, false);
+  assert.deepEqual(buildConfig(fields), { type: 'custom:sonos-mass-card', backdrop: false });
+  assert.equal(fieldsFromConfig({ type: 'custom:sonos-mass-card' }).backdrop, true);
 });
 
 test('buildConfig: Basis-Config (z. B. names) bleibt bei Editor-Änderungen erhalten', () => {

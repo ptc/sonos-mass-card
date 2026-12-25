@@ -1,6 +1,6 @@
 {
   "name": "sonos-mass-card",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Lightweight Lovelace card for Sonos and Music Assistant: sources browser, grouping, context-aware speaker options.",
   "license": "MIT",
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2020 --outfile=sonos-mass-card.js",
     "dev": "esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=sonos-mass-card.js --watch",
     "test": "node --test test/",
-    "test:e2e": "node test/e2e/repro.mjs && node test/e2e/scroll-repro.mjs && node test/e2e/verify-wheel-names.mjs && node test/e2e/verify-skeleton.mjs && node test/e2e/verify-compact.mjs && node test/e2e/verify-ma-browser.mjs && node test/e2e/verify-player-dropdown.mjs && node test/e2e/verify-editor-focus.mjs && node test/e2e/verify-show-title.mjs && node test/e2e/verify-platform-filter.mjs"
+    "test:e2e": "node test/e2e/repro.mjs && node test/e2e/scroll-repro.mjs && node test/e2e/verify-wheel-names.mjs && node test/e2e/verify-skeleton.mjs && node test/e2e/verify-compact.mjs && node test/e2e/verify-ma-browser.mjs && node test/e2e/verify-player-dropdown.mjs && node test/e2e/verify-editor-focus.mjs && node test/e2e/verify-show-title.mjs && node test/e2e/verify-platform-filter.mjs && node test/e2e/verify-backdrop.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",

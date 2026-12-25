@@ -44,6 +44,7 @@ title: Living Room
 compact: true         # slim variant with full-height cover
 player_dropdown: true # speaker picker as header dropdown instead of chips
 show_title: false     # hide the title
+backdrop: false       # hide the blurred cover background
 browse_folders: true  # raw folders in the Music Assistant browser
 exclude:              # hide players you don't need, e.g. your TV
   - media_player.philips_tv

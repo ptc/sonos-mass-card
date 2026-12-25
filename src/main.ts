@@ -15,7 +15,7 @@ import { computeRenderKey, entityKeyData } from './renderkey.ts';
 import type { ExtraEntity } from './extras.ts';
 
 const CARD_TAG = 'sonos-mass-card';
-const CARD_VERSION = '1.7.0';
+const CARD_VERSION = '1.8.0';
 
 class SonosMassCard extends HTMLElement {
   private _hass?: Hass;
@@ -178,6 +178,7 @@ class SonosMassCard extends HTMLElement {
       title: this._config.show_title === false ? '' : (this._config.title ?? 'Musik'),
       selected: this._selectedEntity,
       filter: this._platformFilter,
+      backdrop: this._config.backdrop !== false,
       players: this._players.map((p) => [p.entity_id, p.name, p.state, p.platform, p.groupMembers.join(',')]),
       entity: entityKeyData(entity),
       browser: this._browser.open ? {
@@ -238,7 +239,7 @@ class SonosMassCard extends HTMLElement {
 
     const backdrop = this._root.getElementById('smc-backdrop');
     if (backdrop) {
-      const bg = art ? `url("${art.replace(/["\\]/g, '\\$&')}")` : 'none';
+      const bg = this._config.backdrop !== false && art ? `url("${art.replace(/["\\]/g, '\\$&')}")` : 'none';
       if (backdrop.style.backgroundImage !== bg) backdrop.style.backgroundImage = bg;
     }
 

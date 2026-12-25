@@ -38,4 +38,6 @@ export interface SonosMassCardConfig {
   player_dropdown?: boolean;
   /** Show the title in the header. Default: true */
   show_title?: boolean;
+  /** Show the blurred backdrop behind the card content. Default: true */
+  backdrop?: boolean;
 }

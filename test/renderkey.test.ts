@@ -10,6 +10,7 @@ const baseInput = () => ({
   title: 'Musik',
   selected: 'media_player.x',
   filter: undefined,
+  backdrop: true,
   players: [['media_player.x', 'X', 'playing', 'sonos', '']],
   entity: null,
   browser: null,

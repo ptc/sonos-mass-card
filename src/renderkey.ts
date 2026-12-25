@@ -48,6 +48,7 @@ export interface RenderKeyInput {
   title: string;
   selected: string | undefined;
   filter: string | undefined;
+  backdrop: boolean;
   /** [entity_id, name, state, platform, groupMembers] */
   players: string[][];
   entity: RenderKeyEntity | null;
